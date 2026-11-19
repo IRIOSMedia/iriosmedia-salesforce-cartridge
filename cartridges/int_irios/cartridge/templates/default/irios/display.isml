@@ -1,0 +1,6 @@
+<iscomment>
+    IRIOS Media: an empty Display slot. The storefront JS (irios-display.js) completes it with the ad unit of its tag
+    and puts it in the auction of the page; if the tag is not configured, or the placement is for another device,
+    nothing is shown here.
+</iscomment>
+<div class="irios-banner" data-tag="${pdict.iriosTag}"<isif condition="${pdict.iriosPageType}"> data-page-type="${pdict.iriosPageType}"</isif>></div>

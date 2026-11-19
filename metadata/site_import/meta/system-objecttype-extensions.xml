@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xmlns="http://www.demandware.com/xml/impex/metadata/2006-10-31">
+    <type-extension type-id="SitePreferences">
+        <custom-attribute-definitions>
+            <attribute-definition attribute-id="iriosEnabled">
+                <display-name xml:lang="x-default">Enable IRIOS Media</display-name>
+                <description xml:lang="x-default">Sends the shopper events to IRIOS Media (only with consent) and shows its ads. Without it, or without the IRIOS Media domain and the Store ID, the store stays exactly as without the integration.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>false</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosJsDomain">
+                <display-name xml:lang="x-default">IRIOS Media domain</display-name>
+                <description xml:lang="x-default">Domain of the IRIOS Media scripts, without https:// or path (e.g. yourstore.iriosmedia.online).</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosStoreId">
+                <display-name xml:lang="x-default">Store ID</display-name>
+                <description xml:lang="x-default">Numeric ID of the store in IRIOS Media.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosConsentMode">
+                <display-name xml:lang="x-default">Consent</display-name>
+                <description xml:lang="x-default">How shopper consent is known: SFRA tracking consent, an external consent platform calling window.IriosSfcc.setConsent(true | false), or always (handled elsewhere). Without consent there is no tracker and nothing identifies the shopper; ads, if any, are contextual.</description>
+                <type>enum-of-string</type>
+                <localizable-flag>false</localizable-flag>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <select-multiple-flag>false</select-multiple-flag>
+                <value-definitions>
+                    <value-definition default="true">
+                        <display xml:lang="x-default">SFRA tracking consent</display>
+                        <value>sfra</value>
+                    </value-definition>
+                    <value-definition>
+                        <display xml:lang="x-default">External consent platform</display>
+                        <value>external</value>
+                    </value-definition>
+                    <value-definition>
+                        <display xml:lang="x-default">Always (consent handled elsewhere)</display>
+                        <value>always</value>
+                    </value-definition>
+                </value-definitions>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosSensitiveCategories">
+                <display-name xml:lang="x-default">Sensitive categories</display-name>
+                <description xml:lang="x-default">Edited in Merchant Tools → IRIOS Media → General (bm_irios). IDs of the site catalog categories whose products may reveal a shopper's health, one per line; their subcategories are included. No event of their pages or products is sent to IRIOS Media, ads on those pages are requested without identifiers, and orders with any of their products are left out of the feed of the IRIOS Media sync service.</description>
+                <type>text</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosSensitiveSearch">
+                <display-name xml:lang="x-default">Treat all searches as sensitive</display-name>
+                <description xml:lang="x-default">Edited in Merchant Tools → IRIOS Media → General (bm_irios). No search event is sent to IRIOS Media, and the ads of the search results and of the search box are requested without identifiers.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>false</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosSponsoredEnabled">
+                <display-name xml:lang="x-default">Enable</display-name>
+                <description xml:lang="x-default">Sponsored Products in the search results and in the search suggestions (at most one there, at the top).</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>false</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosSponsoredSlots">
+                <display-name xml:lang="x-default">Search results positions</display-name>
+                <description xml:lang="x-default">Edited in Merchant Tools → IRIOS Media → Sponsored Products (bm_irios). Stored as a JSON list, one row per ad: [{"position": 1, "id": 123, "auth": "…"}].</description>
+                <type>text</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosSponsoredLabel">
+                <display-name xml:lang="x-default">Sponsored label</display-name>
+                <description xml:lang="x-default">Text that tells an ad apart from organic results. Empty: "Sponsored" in the storefront language.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosKeepSingleResult">
+                <display-name xml:lang="x-default">Single-result search</display-name>
+                <description xml:lang="x-default">Show the results page (and its ads) instead of redirecting to the product when a search has one result.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>true</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosDisplayEnabled">
+                <display-name xml:lang="x-default">Enable</display-name>
+                <description xml:lang="x-default">IRIOS Media image and video ads in placements of the storefront pages.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>false</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosDisplay">
+                <display-name xml:lang="x-default">Placements</display-name>
+                <description xml:lang="x-default">Edited in Merchant Tools → IRIOS Media → Display (bm_irios). Stored as a JSON list, one row per placement: [{"tag": "plp", "format": "image", "device": "all", "id": 123, "auth": "…", "position": "category_after_products"}].</description>
+                <type>text</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosDisplayInGridAfter">
+                <display-name xml:lang="x-default">Grid: after product</display-name>
+                <description xml:lang="x-default">For the category_in_grid position: the placement goes after this product of the listing, the full width of the grid.</description>
+                <type>int</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>6</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosSelectors">
+                <display-name xml:lang="x-default">Theme selectors</display-name>
+                <description xml:lang="x-default">Edited in Merchant Tools → IRIOS Media → Display (bm_irios). Only for a storefront whose theme does not render SFRA's markup. JSON object with the selectors it uses, by name: {"grid": ".my-grid", "item": ".my-tile"}. The names are grid, item, listingControls, sidebar, productTabs, related, suggestions and suggestionItem; the ones not given keep the SFRA defaults.</description>
+                <type>text</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosPushEnabled">
+                <display-name xml:lang="x-default">Enable</display-name>
+                <description xml:lang="x-default">Ask shoppers to subscribe to IRIOS Media push notifications, only with consent.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>false</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosPushAdUnit">
+                <display-name xml:lang="x-default">Ad unit ID</display-name>
+                <description xml:lang="x-default">ID of the push ad unit in IRIOS Media.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosPushAuth">
+                <display-name xml:lang="x-default">Ad unit auth</display-name>
+                <description xml:lang="x-default">Auth of the push ad unit.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosPushTrigger">
+                <display-name xml:lang="x-default">When to ask for permission</display-name>
+                <description xml:lang="x-default">The browser permission prompt is shown only with consent: after a purchase (on the order confirmation page) or after a number of pages of the visit.</description>
+                <type>enum-of-string</type>
+                <localizable-flag>false</localizable-flag>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <select-multiple-flag>false</select-multiple-flag>
+                <value-definitions>
+                    <value-definition default="true">
+                        <display xml:lang="x-default">After a purchase</display>
+                        <value>after_purchase</value>
+                    </value-definition>
+                    <value-definition>
+                        <display xml:lang="x-default">After a number of pages</display>
+                        <value>after_pages</value>
+                    </value-definition>
+                </value-definitions>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosPushAfterPages">
+                <display-name xml:lang="x-default">Number of pages</display-name>
+                <description xml:lang="x-default">For "After a number of pages".</description>
+                <type>int</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>2</default-value>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosPushRepeatDays">
+                <display-name xml:lang="x-default">Ask again after (days)</display-name>
+                <description xml:lang="x-default">If the shopper did not answer the browser prompt, it is not shown again until these days have passed (0: on every visit).</description>
+                <type>int</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>30</default-value>
+            </attribute-definition>
+        </custom-attribute-definitions>
+    </type-extension>
+    <type-extension type-id="Order">
+        <custom-attribute-definitions>
+            <attribute-definition attribute-id="iriosUid">
+                <display-name xml:lang="x-default">IRIOS Media uid</display-name>
+                <description xml:lang="x-default">Browser ID of IRIOS Media (irs1P) when the order was placed, only with consent. Read by the IRIOS Media sync service.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="iriosConsent">
+                <display-name xml:lang="x-default">IRIOS Media consent</display-name>
+                <description xml:lang="x-default">Whether the shopper had consented to IRIOS Media when the order was placed.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+        </custom-attribute-definitions>
+        <group-definitions>
+            <attribute-group group-id="IriosMedia">
+                <display-name xml:lang="x-default">IRIOS Media</display-name>
+                <attribute attribute-id="iriosUid"/>
+                <attribute attribute-id="iriosConsent"/>
+            </attribute-group>
+        </group-definitions>
+    </type-extension>
+    <type-extension type-id="Profile">
+        <custom-attribute-definitions>
+            <attribute-definition attribute-id="iriosConsent">
+                <display-name xml:lang="x-default">IRIOS Media consent</display-name>
+                <description xml:lang="x-default">Whether the shopper had consented to IRIOS Media when they last placed an order. The sync service only reads the customers whose value is true, and never sees their email or phone in clear: the cartridge hashes them.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+        </custom-attribute-definitions>
+        <group-definitions>
+            <attribute-group group-id="IriosMedia">
+                <display-name xml:lang="x-default">IRIOS Media</display-name>
+                <attribute attribute-id="iriosConsent"/>
+            </attribute-group>
+        </group-definitions>
+    </type-extension>
+</metadata>

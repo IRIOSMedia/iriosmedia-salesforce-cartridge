@@ -1,0 +1,257 @@
+# IRIOS Media feed: the contract of the Custom API implemented in script.js. The sync service reads the orders and the
+# customers of a site from here, with the identifiers already hashed by the cartridge, so no email, phone or name ever
+# leaves Salesforce in clear.
+#
+# The retailer's API client (Account Manager) only needs the scope c_irios_feed for this, plus sfcc.catalogs and
+# sfcc.products for the catalog: it never gets access to the Orders or the Customers API of SCAPI.
+openapi: 3.0.0
+info:
+  version: 1.0.0
+  title: IRIOS Media feed
+  description: >-
+    Orders and customers of a site for the IRIOS Media sync service, with the identifiers (customer number, email and
+    phone) already hashed in Salesforce.
+components:
+  securitySchemes:
+    AmOAuth2:
+      type: oauth2
+      flows:
+        clientCredentials:
+          tokenUrl: https://account.demandware.com/dwsso/oauth2/access_token
+          scopes:
+            c_irios_feed: Read the IRIOS Media feed of orders and customers
+  parameters:
+    siteId:
+      in: query
+      name: siteId
+      required: true
+      description: The site whose orders or customers are read.
+      schema:
+        type: string
+        minLength: 1
+    updatedSince:
+      in: query
+      name: c_updatedSince
+      required: false
+      description: Only what was modified at or after this instant (ISO 8601). Everything when it is not given.
+      schema:
+        type: string
+    cursor:
+      in: query
+      name: c_cursor
+      required: false
+      description: The nextCursor of the previous page. The first page does not need it.
+      schema:
+        type: string
+    limit:
+      in: query
+      name: c_limit
+      required: false
+      description: How many to return, 1 to 500 (100 by default).
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 500
+  schemas:
+    Uids:
+      type: object
+      description: The identifiers of the shopper, already hashed. Null when the shopper does not have that one.
+      properties:
+        crm:
+          type: string
+          nullable: true
+        emailSha256:
+          type: string
+          nullable: true
+        phoneSha256:
+          type: string
+          nullable: true
+        browserId:
+          type: string
+          nullable: true
+    Address:
+      type: object
+      nullable: true
+      description: Of the address, only what IRIOS Media uses as traits.
+      properties:
+        country:
+          type: string
+          nullable: true
+        region:
+          type: string
+          nullable: true
+        postcode:
+          type: string
+          nullable: true
+    Item:
+      type: object
+      properties:
+        productId:
+          type: string
+        parentId:
+          type: string
+          nullable: true
+          description: The master product, when the line is a variant.
+        quantity:
+          type: number
+        price:
+          type: number
+          nullable: true
+        priceAfterDiscounts:
+          type: number
+          nullable: true
+    Order:
+      type: object
+      properties:
+        id:
+          type: string
+        number:
+          type: string
+        createdAt:
+          type: string
+          nullable: true
+        updatedAt:
+          type: string
+          nullable: true
+        status:
+          type: string
+          nullable: true
+        confirmationStatus:
+          type: string
+          nullable: true
+        paymentStatus:
+          type: string
+          nullable: true
+        consent:
+          type: boolean
+          description: What the shopper answered to IRIOS Media when the order was placed.
+        registered:
+          type: boolean
+        uids:
+          $ref: '#/components/schemas/Uids'
+        address:
+          $ref: '#/components/schemas/Address'
+        currency:
+          type: string
+          nullable: true
+        gross:
+          type: boolean
+          description: Whether the amounts already include taxes (the taxation policy of the site).
+        total:
+          type: number
+          nullable: true
+        subtotal:
+          type: number
+          nullable: true
+        tax:
+          type: number
+          nullable: true
+        shipping:
+          type: number
+          nullable: true
+        discount:
+          type: number
+          nullable: true
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/Item'
+    Customer:
+      type: object
+      properties:
+        id:
+          type: string
+        createdAt:
+          type: string
+          nullable: true
+        updatedAt:
+          type: string
+          nullable: true
+        uids:
+          $ref: '#/components/schemas/Uids'
+        address:
+          $ref: '#/components/schemas/Address'
+    Error:
+      type: object
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        detail:
+          type: string
+security:
+  - AmOAuth2: ["c_irios_feed"]
+paths:
+  /orders:
+    get:
+      summary: Paid orders of the site, with the identifiers hashed
+      operationId: getIriosOrders
+      parameters:
+        - $ref: '#/components/parameters/siteId'
+        - $ref: '#/components/parameters/updatedSince'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+        - in: query
+          name: c_orderNo
+          required: false
+          description: One order by its number, instead of the ones modified since an instant.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of orders
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Order'
+                  nextCursor:
+                    type: string
+                    nullable: true
+        "500":
+          description: The feed could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /customers:
+    get:
+      summary: Registered customers who consented, with the identifiers hashed
+      operationId: getIriosCustomers
+      parameters:
+        - $ref: '#/components/parameters/siteId'
+        - $ref: '#/components/parameters/updatedSince'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+        - in: query
+          name: c_customerNo
+          required: false
+          description: One customer by their customer number, instead of the ones modified since an instant.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: One page of customers
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Customer'
+                  nextCursor:
+                    type: string
+                    nullable: true
+        "500":
+          description: The feed could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'

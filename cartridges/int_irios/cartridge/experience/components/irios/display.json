@@ -1,0 +1,29 @@
+{
+    "name": "IRIOS Display",
+    "description": "A Display placement of IRIOS Media. The merchant chooses which one by its tag; the ad is requested in the browser, with the context of the page.",
+    "group": "irios",
+    "attribute_definition_groups": [
+        {
+            "id": "placement",
+            "name": "Placement",
+            "attribute_definitions": [
+                {
+                    "id": "tag",
+                    "name": "Tag",
+                    "description": "The tag of the placement, as written in the IRIOS Media settings of the site.",
+                    "type": "string",
+                    "required": true
+                },
+                {
+                    "id": "pageType",
+                    "name": "Page type",
+                    "description": "Only for pages the cartridge does not classify: HOMEPAGE for a home page built in Page Designer, MERCHANDISING for a landing, a brand page or a selection. Leave it unset on a category, product or search page: there the page itself gives the type.",
+                    "type": "enum",
+                    "required": false,
+                    "values": ["HOMEPAGE", "MERCHANDISING"]
+                }
+            ]
+        }
+    ],
+    "region_definitions": []
+}

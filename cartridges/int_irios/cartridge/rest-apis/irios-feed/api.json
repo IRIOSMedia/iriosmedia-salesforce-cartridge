@@ -1,0 +1,6 @@
+{
+  "endpoints": [
+    { "endpoint": "getIriosOrders", "schema": "schema.yaml", "implementation": "script" },
+    { "endpoint": "getIriosCustomers", "schema": "schema.yaml", "implementation": "script" }
+  ]
+}

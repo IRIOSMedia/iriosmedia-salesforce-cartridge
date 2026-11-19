@@ -1,0 +1,40 @@
+/* IRIOS Media pages (Business Manager) */
+.irios-settings { max-width: 1100px; padding: 12px 16px; font-size: 13px; }
+.irios-settings h1 { font-size: 20px; margin: 0 0 8px; }
+.irios-settings h2 { font-size: 16px; margin: 24px 0 4px; }
+.irios-site { font-weight: normal; color: #706e6b; font-size: 14px; margin-left: 8px; }
+.irios-help { color: #3e3e3c; margin: 4px 0 10px; max-width: 900px; }
+.irios-table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
+.irios-table th { text-align: left; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #dddbda; background: #fafaf9; }
+.irios-table td { padding: 4px 8px; border-bottom: 1px solid #f3f2f2; }
+.irios-table input, .irios-table select { width: 100%; box-sizing: border-box; padding: 4px 6px; }
+.irios-table input[type="number"] { max-width: 120px; }
+.irios-notice { padding: 8px 12px; border-radius: 4px; margin: 8px 0; }
+.irios-notice ul { margin: 4px 0 0 18px; padding: 0; }
+.irios-ok { background: #e6f4ea; border: 1px solid #2e844a; }
+.irios-error { background: #fdecea; border: 1px solid #ba0517; }
+.irios-warning { background: #fef6e7; border: 1px solid #dd7a01; }
+.irios-add, .irios-remove, .irios-save { cursor: pointer; padding: 4px 12px; }
+.irios-save { font-weight: 600; padding: 6px 18px; margin-top: 12px; }
+.irios-tabs { display: flex; gap: 4px; border-bottom: 1px solid #dddbda; margin: 4px 0 12px; }
+.irios-tab { padding: 6px 14px; color: #0176d3; text-decoration: none; border: 1px solid transparent; border-bottom: none; border-radius: 4px 4px 0 0; }
+.irios-tab:hover { background: #f3f2f2; }
+.irios-tab-current { color: #181818; font-weight: 600; border-color: #dddbda; background: #fff; margin-bottom: -1px; }
+.irios-fields { max-width: 640px; }
+.irios-field { margin: 0 0 14px; }
+.irios-settings .irios-field label.irios-label { display: block !important; font-weight: 600; margin: 0 0 4px; }
+.irios-settings .irios-field label.irios-check { display: flex !important; align-items: center; gap: 8px; margin: 0; }
+.irios-settings .irios-field label.irios-check input { margin: 0; }
+.irios-settings .irios-field label.irios-check .irios-label { display: inline !important; font-weight: 600; margin: 0; }
+.irios-field input[type="text"], .irios-field select, .irios-field textarea { width: 100%; box-sizing: border-box; padding: 4px 6px; }
+.irios-field textarea { font-family: monospace; resize: vertical; }
+.irios-settings h2.irios-group { margin: 24px 0 10px; padding-top: 12px; border-top: 1px solid #dddbda; }
+.irios-categories { margin: 6px 0 0; padding: 0; list-style: none; }
+.irios-categories li { margin: 2px 0; }
+.irios-categories code { margin-right: 6px; }
+.irios-missing { color: #ba0517; }
+.irios-field input[type="number"] { width: 140px; padding: 4px 6px; }
+.irios-field-help { color: #706e6b; margin: 3px 0 0; font-size: 12px; }
+.irios-selectors { margin-top: 24px; }
+.irios-selectors summary { cursor: pointer; font-weight: 600; font-size: 14px; }
+.irios-add + .irios-fields { margin-top: 18px; }

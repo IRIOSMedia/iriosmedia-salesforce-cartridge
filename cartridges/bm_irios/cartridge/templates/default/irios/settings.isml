@@ -1,0 +1,64 @@
+<isdecorate template="application/MenuFrame">
+<iscontent type="text/html" charset="UTF-8" compact="true"/>
+<isscript>
+    var URLUtils = require('dw/web/URLUtils');
+    var CSRFProtection = require('dw/web/CSRFProtection');
+</isscript>
+<link rel="stylesheet" href="${URLUtils.staticURL('/css/irios-settings.css')}"/>
+
+<div class="irios-settings">
+    <h1>IRIOS Media &ndash; ${pdict.title} <span class="irios-site">${pdict.siteName}</span></h1>
+
+    <nav class="irios-tabs" aria-label="IRIOS Media settings">
+        <isloop items="${pdict.tabs}" var="tab">
+            <isif condition="${tab.current}">
+                <span class="irios-tab irios-tab-current" aria-current="page">${tab.title}</span>
+            <iselse/>
+                <a class="irios-tab" href="${tab.url}">${tab.title}</a>
+            </isif>
+        </isloop>
+    </nav>
+
+    <p class="irios-help">${pdict.intro}</p>
+
+    <isif condition="${pdict.saved}">
+        <div class="irios-notice irios-ok" role="status">Saved.</div>
+    </isif>
+    <isif condition="${pdict.errors.length > 0}">
+        <div class="irios-notice irios-error" role="alert">
+            <strong>Nothing was saved. Fix this and save again:</strong>
+            <ul>
+                <isloop items="${pdict.errors}" var="error"><li>${error}</li></isloop>
+            </ul>
+        </div>
+    </isif>
+    <isif condition="${pdict.warnings.length > 0}">
+        <div class="irios-notice irios-warning" role="status">
+            <ul>
+                <isloop items="${pdict.warnings}" var="warning"><li>${warning}</li></isloop>
+            </ul>
+        </div>
+    </isif>
+
+    <form method="post" action="${pdict.saveUrl}" id="irios-settings-form">
+        <input type="hidden" name="${CSRFProtection.getTokenName()}" value="${CSRFProtection.generateToken()}"/>
+
+        <isscript>pdict.iriosFieldList = pdict.fields;</isscript>
+        <isinclude template="irios/settings/fields"/>
+        <isif condition="${pdict.table !== ''}">
+            <isinclude template="irios/settings/tables"/>
+        </isif>
+        <isif condition="${pdict.fieldsAfterTable.length > 0}">
+            <isscript>pdict.iriosFieldList = pdict.fieldsAfterTable;</isscript>
+            <isinclude template="irios/settings/fields"/>
+        </isif>
+        <isif condition="${pdict.selectors.length > 0}">
+            <isinclude template="irios/settings/selectors"/>
+        </isif>
+
+        <p><button type="submit" class="irios-save">Save</button></p>
+    </form>
+</div>
+
+<script src="${URLUtils.staticURL('/js/irios-settings.js')}"></script>
+</isdecorate>

@@ -1,0 +1,43 @@
+# Every push and every pull request. The cartridge cannot be run outside B2C Commerce, so what runs here is what the
+# repo can check on its own: eslint, the unit tests with mocks of dw.*, the storefront JS against SFRA markup and the
+# coverage floor. The end to end tests need a sandbox and are run by hand (e2e/run.sh).
+name: CI
+
+on:
+  push:
+    branches: ['**']
+    tags-ignore: ['**']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm test
+      - name: Coverage of the cartridge scripts
+        run: npm run coverage
+
+  metadata:
+    name: Business Manager metadata
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      # Well-formed: what is imported into Business Manager cannot be broken XML
+      - run: |
+          for file in $(find metadata -name '*.xml'); do
+            php -r 'exit(simplexml_load_file($argv[1]) === false ? 1 : 0);' "$file" \
+              || { echo "Malformed XML: $file" >&2; exit 1; }
+          done

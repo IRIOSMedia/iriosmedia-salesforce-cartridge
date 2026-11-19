@@ -1,0 +1,10 @@
+<iscomment>
+    IRIOS Media: the storefront's own product tiles for the winners of a Sponsored Products auction. Each one is
+    rendered by SFRA's Tile-Show, so an ad is exactly the tile this storefront shows for that product; the storefront
+    JS reads them by their data-irios-card. A product that is not available renders nothing and its ad is not shown.
+</iscomment>
+<isloop items="${pdict.productIds}" var="iriosPid">
+    <div data-irios-card="${iriosPid}">
+        <isinclude url="${URLUtils.url('Tile-Show', 'pid', iriosPid, 'pview', 'tile', 'ratio', '1-1', 'display', 'swatches:true')}" />
+    </div>
+</isloop>

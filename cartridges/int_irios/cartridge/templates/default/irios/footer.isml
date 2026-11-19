@@ -1,0 +1,5 @@
+<iscomment>IRIOS Media: configuration (site settings and page context, no visitor data) and storefront JS.</iscomment>
+<script type="application/json" id="irios-config"><isprint value="${pdict.iriosJson}" encoding="off" /></script>
+<isloop items="${pdict.iriosScripts}" var="iriosScript">
+    <script defer src="${iriosScript}"></script>
+</isloop>

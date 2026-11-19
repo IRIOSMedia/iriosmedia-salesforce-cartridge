@@ -1,0 +1,24 @@
+<iscontent type="text/html" charset="UTF-8" compact="true"/>
+<details class="irios-selectors" <isif condition="${pdict.selectorsOpen}">open</isif>>
+    <summary>Theme selectors (only for a theme that does not render SFRA's markup)</summary>
+    <p class="irios-help">
+        Where each thing is in this storefront's HTML, as CSS selectors. The ads are placed by finding them. Leave a
+        field empty to keep the SFRA default shown in it.
+    </p>
+    <table class="irios-table">
+        <thead>
+            <tr><th>Element</th><th>CSS selector</th></tr>
+        </thead>
+        <tbody>
+            <isloop items="${pdict.selectors}" var="selector">
+                <tr>
+                    <td>
+                        <label for="selector_${selector.name}">${selector.label}</label>
+                        <div class="irios-field-help">${selector.help}</div>
+                    </td>
+                    <td><input type="text" id="selector_${selector.name}" name="selector_${selector.name}" value="${selector.value}" placeholder="${selector.placeholder}" maxlength="500"/></td>
+                </tr>
+            </isloop>
+        </tbody>
+    </table>
+</details>

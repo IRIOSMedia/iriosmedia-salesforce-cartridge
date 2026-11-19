@@ -1,0 +1,6 @@
+{
+    "hostname": "xxxx-001.dx.commercecloud.salesforce.com",
+    "username": "your Business Manager login (email)",
+    "password": "a Business Manager access key of that user, scope \"WebDAV File Access and UX Studio\"",
+    "code-version": "SFRA_UPC_08_21_2026"
+}

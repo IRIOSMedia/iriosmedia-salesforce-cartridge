@@ -1,0 +1,73 @@
+{
+    "root": true,
+    "env": {
+        "node": true,
+        "browser": true,
+        "es6": true
+    },
+    "parserOptions": {
+        "ecmaVersion": 5,
+        "sourceType": "script"
+    },
+    "rules": {
+        "no-undef": "error",
+        "no-unused-vars": [
+            "error",
+            {
+                "args": "none"
+            }
+        ],
+        "no-redeclare": "error",
+        "no-shadow": "error",
+        "eqeqeq": [
+            "error",
+            "smart"
+        ],
+        "no-eval": "error",
+        "consistent-return": "error"
+    },
+    "globals": {
+        "dw": "readonly",
+        "request": "readonly",
+        "response": "readonly",
+        "session": "readonly",
+        "customer": "readonly",
+        "empty": "readonly"
+    },
+    "overrides": [
+        {
+            "files": [
+                "test/**/*.js",
+                "test/**/*.mjs",
+                "e2e/**/*.mjs",
+                "*.mjs"
+            ],
+            "parserOptions": {
+                "ecmaVersion": 2022,
+                "sourceType": "module"
+            },
+            "env": {
+                "es2022": true,
+                "mocha": true
+            },
+            "rules": {
+                "no-eval": "off"
+            }
+        },
+        {
+            "files": [
+                "cartridges/int_irios/cartridge/static/**/*.js"
+            ],
+            "env": {
+                "browser": true,
+                "node": false
+            }
+        }
+    ],
+    "ignorePatterns": [
+        "node_modules/",
+        "build/",
+        "e2e/results/",
+        "e2e/test-results/"
+    ]
+}

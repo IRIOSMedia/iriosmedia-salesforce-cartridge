@@ -1,0 +1,19 @@
+{
+  "all": true,
+  "include": [
+    "cartridges/int_irios/cartridge/scripts/**/*.js",
+    "cartridges/int_irios/cartridge/controllers/**/*.js",
+    "cartridges/bm_irios/cartridge/scripts/**/*.js",
+    "cartridges/bm_irios/cartridge/controllers/**/*.js"
+  ],
+  "reporter": [
+    "text-summary",
+    "html"
+  ],
+  "report-dir": "build/coverage",
+  "lines": 90,
+  "functions": 88,
+  "branches": 85,
+  "statements": 90,
+  "check-coverage": true
+}

@@ -1,0 +1,51 @@
+<iscontent type="text/html" charset="UTF-8" compact="true"/>
+<div class="irios-fields">
+    <isloop items="${pdict.iriosFieldList}" var="field">
+        <isif condition="${field.group}">
+            <h2 class="irios-group">${field.group}</h2>
+        </isif>
+        <div class="irios-field">
+            <isif condition="${field.kind === 'boolean'}">
+                <label class="irios-check">
+                    <input type="checkbox" name="${field.key}" value="true" <isif condition="${field.value === true}">checked</isif>/>
+                    <span class="irios-label">${field.label}</span>
+                </label>
+            <iselseif condition="${field.kind === 'enum'}"/>
+                <label class="irios-label" for="${field.key}">${field.label}</label>
+                <select id="${field.key}" name="${field.key}">
+                    <isloop items="${field.options}" var="option">
+                        <option value="${option.value}" <isif condition="${option.value === field.value}">selected</isif>>${option.label}</option>
+                    </isloop>
+                </select>
+            <iselseif condition="${field.kind === 'int' || field.kind === 'positiveInt'}"/>
+                <label class="irios-label" for="${field.key}">${field.label}</label>
+                <input type="number" id="${field.key}" name="${field.key}" value="${field.value}" placeholder="${field.placeholder}"
+                    min="${field.kind === 'int' ? field.min : 1}" <isif condition="${field.kind === 'int'}">max="${field.max}"</isif>/>
+            <iselseif condition="${field.kind === 'categories'}"/>
+                <label class="irios-label" for="${field.key}">${field.label}</label>
+                <textarea id="${field.key}" name="${field.key}" rows="5" placeholder="${field.placeholder}" spellcheck="false">${field.value}</textarea>
+                <isif condition="${field.categories.length > 0}">
+                    <ul class="irios-categories">
+                        <isloop items="${field.categories}" var="category">
+                            <li>
+                                <code>${category.id}</code>
+                                <isif condition="${category.path}">
+                                    ${category.path}
+                                <iselse/>
+                                    <span class="irios-missing">not in the site catalog</span>
+                                </isif>
+                            </li>
+                        </isloop>
+                    </ul>
+                </isif>
+            <iselse/>
+                <label class="irios-label" for="${field.key}">${field.label}</label>
+                <input type="text" id="${field.key}" name="${field.key}" value="${field.value}" placeholder="${field.placeholder}"
+                    <isif condition="${field.max}">maxlength="${field.max}"</isif>/>
+            </isif>
+            <isif condition="${field.help}">
+                <p class="irios-field-help">${field.help}</p>
+            </isif>
+        </div>
+    </isloop>
+</div>

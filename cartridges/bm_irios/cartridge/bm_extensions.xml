@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="ISO-8859-1" ?>
+<!--
+    Business Manager menu of IRIOS Media: Merchant Tools > IRIOS Media > General, Sponsored Products, Display and Push
+    Notifications (controllers/IriosMedia.js), every IRIOS Media setting of the selected site.
+    Site-specific: each page edits the selected site. Give the modules to the roles that manage IRIOS Media in
+    Administration > Organization > Roles & Permissions > (role) > Business Manager Modules.
+-->
+<extensions xmlns="http://www.demandware.com/xml/bmmodules/2007-12-11"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.demandware.com/xml/bmmodules/2007-12-11 bmext.xsd">
+
+    <menuitem id="irios_media" position="99000" site="true">
+        <name xml:lang="x-default">IRIOS Media</name>
+        <short_description xml:lang="x-default">Retail media of IRIOS Media.</short_description>
+        <description xml:lang="x-default">Retail media of IRIOS Media: the connection of the site, Sponsored Products, Display ads and Push Notifications.</description>
+        <icon>icons/irios-media.png</icon>
+    </menuitem>
+
+    <!-- The icons are shown at 32 px on the IRIOS Media section page; the file is 128 px so it stays sharp on high-density screens -->
+    <menuaction id="irios_media_general" menupath="irios_media" position="100" site="true">
+        <name xml:lang="x-default">General</name>
+        <short_description xml:lang="x-default">Turn IRIOS Media on, its domain, the Store ID and consent.</short_description>
+        <description xml:lang="x-default">Turns IRIOS Media on in the storefront: the IRIOS Media domain, the Store ID and how shopper consent is known.</description>
+        <exec pipeline="IriosMedia" node="General"/>
+        <sub-pipelines>
+            <pipeline name="IriosMedia-General"/>
+            <pipeline name="IriosMedia-SaveGeneral"/>
+        </sub-pipelines>
+        <icon>icons/irios-media.png</icon>
+    </menuaction>
+
+    <menuaction id="irios_media_sponsored" menupath="irios_media" position="200" site="true">
+        <name xml:lang="x-default">Sponsored Products</name>
+        <short_description xml:lang="x-default">Sponsored Products in the search results and suggestions.</short_description>
+        <description xml:lang="x-default">Sponsored Products: turn them on, their label and the search results positions, each with its IRIOS Media ad unit.</description>
+        <exec pipeline="IriosMedia" node="Sponsored"/>
+        <sub-pipelines>
+            <pipeline name="IriosMedia-Sponsored"/>
+            <pipeline name="IriosMedia-SaveSponsored"/>
+        </sub-pipelines>
+        <icon>icons/irios-media.png</icon>
+    </menuaction>
+
+    <menuaction id="irios_media_display" menupath="irios_media" position="300" site="true">
+        <name xml:lang="x-default">Display (Image and Video)</name>
+        <short_description xml:lang="x-default">Image and video ad placements.</short_description>
+        <description xml:lang="x-default">Display ads: turn them on and the image and video placements, each with its IRIOS Media ad unit, plus the theme selectors.</description>
+        <exec pipeline="IriosMedia" node="Display"/>
+        <sub-pipelines>
+            <pipeline name="IriosMedia-Display"/>
+            <pipeline name="IriosMedia-SaveDisplay"/>
+        </sub-pipelines>
+        <icon>icons/irios-media.png</icon>
+    </menuaction>
+
+    <menuaction id="irios_media_push" menupath="irios_media" position="400" site="true">
+        <name xml:lang="x-default">Push Notifications</name>
+        <short_description xml:lang="x-default">Push notifications subscription.</short_description>
+        <description xml:lang="x-default">Push Notifications: turn them on, the push ad unit and when shoppers are asked to subscribe.</description>
+        <exec pipeline="IriosMedia" node="Push"/>
+        <sub-pipelines>
+            <pipeline name="IriosMedia-Push"/>
+            <pipeline name="IriosMedia-SavePush"/>
+        </sub-pipelines>
+        <icon>icons/irios-media.png</icon>
+    </menuaction>
+</extensions>

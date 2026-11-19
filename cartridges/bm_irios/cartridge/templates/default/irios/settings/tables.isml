@@ -1,0 +1,100 @@
+<iscontent type="text/html" charset="UTF-8" compact="true"/>
+<isif condition="${pdict.table === 'sponsored'}">
+    <h2>Search results positions</h2>
+    <p class="irios-help">
+        1 is the first product of the results grid, in reading order. Each position has its IRIOS Media ad unit (ID and
+        auth, given by IRIOS Media); an ad unit can take several positions.
+    </p>
+    <table class="irios-table" data-irios-table="sponsored">
+        <thead>
+            <tr><th>Position</th><th>Ad unit ID</th><th>Auth</th><th></th></tr>
+        </thead>
+        <tbody>
+            <isloop items="${pdict.rows}" var="row">
+                <tr>
+                    <td><input type="number" min="1" max="50" name="sponsoredPosition" value="${row.position}" aria-label="Position"/></td>
+                    <td><input type="number" min="1" name="sponsoredId" value="${row.id}" aria-label="Ad unit ID"/></td>
+                    <td><input type="text" name="sponsoredAuth" value="${row.auth}" aria-label="Auth"/></td>
+                    <td><button type="button" class="irios-remove" aria-label="Remove position">Remove</button></td>
+                </tr>
+            </isloop>
+        </tbody>
+        <tfoot>
+            <tr data-irios-template hidden>
+                <td><input type="number" min="1" max="50" name="sponsoredPosition" aria-label="Position" disabled/></td>
+                <td><input type="number" min="1" name="sponsoredId" aria-label="Ad unit ID" disabled/></td>
+                <td><input type="text" name="sponsoredAuth" aria-label="Auth" disabled/></td>
+                <td><button type="button" class="irios-remove" aria-label="Remove position">Remove</button></td>
+            </tr>
+        </tfoot>
+    </table>
+    <button type="button" class="irios-add" data-irios-add="sponsored">Add position</button>
+<iselse/>
+    <h2>Placements</h2>
+    <p class="irios-help">
+        The tag names the placement (lowercase letters, numbers, - or _). The format is the one of the ad unit in IRIOS
+        Media. The same spot can have one row per device (desktop from 768 px). Category: sidebar is desktop only (on
+        phones the sidebar is the filter panel, hidden until opened). Manual only: the placement goes where the Page
+        Designer component or the include puts it.
+    </p>
+    <table class="irios-table" data-irios-table="display">
+        <thead>
+            <tr><th>Tag</th><th>Format</th><th>Device</th><th>Ad unit ID</th><th>Auth</th><th>Position</th><th></th></tr>
+        </thead>
+        <tbody>
+            <isloop items="${pdict.rows}" var="row">
+                <tr>
+                    <td><input type="text" name="displayTag" value="${row.tag}" maxlength="40" aria-label="Tag"/></td>
+                    <td>
+                        <select name="displayFormat" aria-label="Format">
+                            <isloop items="${pdict.formats}" var="option">
+                                <option value="${option.value}" <isif condition="${option.value === row.format}">selected</isif>>${option.label}</option>
+                            </isloop>
+                        </select>
+                    </td>
+                    <td>
+                        <select name="displayDevice" aria-label="Device">
+                            <isloop items="${pdict.devices}" var="option">
+                                <option value="${option.value}" <isif condition="${option.value === row.device}">selected</isif>>${option.label}</option>
+                            </isloop>
+                        </select>
+                    </td>
+                    <td><input type="number" min="1" name="displayId" value="${row.id}" aria-label="Ad unit ID"/></td>
+                    <td><input type="text" name="displayAuth" value="${row.auth}" aria-label="Auth"/></td>
+                    <td>
+                        <select name="displayPosition" aria-label="Position">
+                            <isloop items="${pdict.positions}" var="option">
+                                <option value="${option.value}" <isif condition="${option.value === row.position}">selected</isif>>${option.label}</option>
+                            </isloop>
+                        </select>
+                    </td>
+                    <td><button type="button" class="irios-remove" aria-label="Remove placement">Remove</button></td>
+                </tr>
+            </isloop>
+        </tbody>
+        <tfoot>
+            <tr data-irios-template hidden>
+                <td><input type="text" name="displayTag" maxlength="40" aria-label="Tag" disabled/></td>
+                <td>
+                    <select name="displayFormat" aria-label="Format" disabled>
+                        <isloop items="${pdict.formats}" var="option"><option value="${option.value}">${option.label}</option></isloop>
+                    </select>
+                </td>
+                <td>
+                    <select name="displayDevice" aria-label="Device" disabled>
+                        <isloop items="${pdict.devices}" var="option"><option value="${option.value}">${option.label}</option></isloop>
+                    </select>
+                </td>
+                <td><input type="number" min="1" name="displayId" aria-label="Ad unit ID" disabled/></td>
+                <td><input type="text" name="displayAuth" aria-label="Auth" disabled/></td>
+                <td>
+                    <select name="displayPosition" aria-label="Position" disabled>
+                        <isloop items="${pdict.positions}" var="option"><option value="${option.value}">${option.label}</option></isloop>
+                    </select>
+                </td>
+                <td><button type="button" class="irios-remove" aria-label="Remove placement">Remove</button></td>
+            </tr>
+        </tfoot>
+    </table>
+    <button type="button" class="irios-add" data-irios-add="display">Add placement</button>
+</isif>
