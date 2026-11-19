@@ -145,7 +145,7 @@ auth, one row per Sponsored Products ad unit given by IRIOS Media. Enabling it n
 
 After the table, *Grid: after product* (6 by default): for *Category: in grid*, the placement goes after this
 product of the listing. Enabling Display needs at least one placement. The page also has *Theme selectors*, only for a
-storefront whose theme does not render SFRA's markup: see [Themes other than SFRA](#themes-other-than-sfra).
+storefront whose theme does not render SFRA's markup: see [Stores with their own theme](#stores-with-their-own-theme).
 
 **Push Notifications**: Enable Push Notifications; Ad unit ID and Ad unit auth (of the push ad unit, given by IRIOS
 Media; required to enable it); When to ask for permission (After a purchase, the default, or After a number of
@@ -380,26 +380,52 @@ On a page the cartridge does not classify (a landing, a brand page) the banner c
 page, the category of a category or product page), **no ads are requested**: the same rule as in every IRIOS Media
 integration.
 
-## Themes other than SFRA
+## Stores with their own theme
 
-The ads are placed by finding parts of the storefront's HTML by their CSS selectors. The defaults are SFRA's, so a
-storefront on SFRA's markup leaves them all empty. A storefront with its own theme writes its own selectors in
-**Merchant Tools → IRIOS Media → Display → Theme selectors** (they are used by Sponsored Products too); an empty field
-keeps the SFRA default, which the field shows. No version of the cartridge is needed for a theme.
+To place the ads, the cartridge has to find certain parts of your pages: the product grid, each product in it, the
+bar with sorting and pagination, the category sidebar, the product description, the related products and the search
+suggestions panel. It finds them by their CSS class, and out of the box it looks for the ones SFRA uses. **If your
+storefront is SFRA or looks like it underneath, you don't need to do anything in this section.**
 
-| Selector | Used by | Without it in a theme of its own |
-|---|---|---|
-| Results grid, Product in the grid | Sponsored Products in the results: the ads go inside the grid at their positions, and the repeated organic result is hidden. Also Display *Category: top*, *in grid* and *bottom* | Needed: Sponsored Products are placed only inside the grid |
-| Search suggestions, Product in the suggestions | The Sponsored Products row at the top of the search box suggestions | Needed for that row |
-| Sorting and pagination, Category sidebar, Product description, Related products | The automatic Display positions *Category: bottom* (after the pagination), *Category: sidebar*, *Product: description* and *Product: related* | Optional: those placements can be set to **Manual only** and placed with Page Designer or a template include instead ([Display](#display), [Page Designer](#6-page-designer)) |
+If your theme has its own HTML, some of those parts will have other names and the cartridge won't find them. When
+that happens, the ad simply isn't shown: nothing breaks. You have two ways to fix it, and you can combine them.
 
-To find a selector: open the page in the browser, right-click the element → *Inspect*, and use a class or id that
-only that element has (e.g. `.my-results-grid`). Check it in the browser console with
-`document.querySelectorAll('<selector>')`: it must find that element (for *Product in the grid*, one per product).
+### Option 1: tell the cartridge what your theme calls each part
 
-The cartridge prints its configuration and loads its JS from SFRA's template hooks `app.template.htmlHead` and
-`app.template.afterFooter` (called by SFRA's `common/layout/page.isml`). A theme with its own page layout must keep
-those two hook calls, or nothing of IRIOS Media reaches the page.
+In **Merchant Tools → IRIOS Media → Display → Theme selectors** there is one field per part. Each empty field shows,
+in grey, what SFRA uses; write in it the CSS selector of your theme only for the parts that are different. This is
+done from Business Manager, with no code and no new version of the cartridge.
+
+Although the fields are on the Display page, Sponsored Products use them too. What each one is for:
+
+- **Results grid** and **Product in the grid**: Sponsored Products are inserted *inside* the results, at their
+  positions, so the cartridge needs to know where the grid is and what a product in it looks like. Display
+  placements in or around the listing use them too.
+- **Search suggestions** and **Product in the suggestions**: the sponsored row at the top of the search box
+  suggestions is a copy of one of your product suggestions.
+- **Sorting and pagination**, **Category sidebar**, **Product description** and **Related products**: only the
+  automatic Display positions (*Category: bottom*, which goes after the pagination, *Category: sidebar*, *Product:
+  description* and *Product: related*).
+
+To find a selector, open the page in your browser, right-click the part and choose *Inspect*. Look for a class or an
+id that only that part has, for example `.my-results-grid`. You can check it in the browser console with
+`document.querySelectorAll('.my-results-grid')`: it should find exactly that part (for *Product in the grid*, one
+per product).
+
+### Option 2: place the Display ads by hand
+
+Display ads don't need the automatic positions. Set the placement's position to **Manual only** and put it where you
+want with the **IRIOS Display** component of Page Designer, or with `Irios-Display` in a template (see
+[Page Designer](#6-page-designer) and [Display](#display)). Then the last four selectors above are not needed.
+
+This doesn't work for Sponsored Products: they have to go inside the results and the suggestions, so for them
+option 1 is the only one.
+
+### One requirement for any theme
+
+The cartridge adds its configuration and its JavaScript through SFRA's template hooks `app.template.htmlHead` and
+`app.template.afterFooter`, which SFRA calls from `common/layout/page.isml`. If your theme has its own page layout,
+it must keep calling those two hooks; otherwise IRIOS Media doesn't reach the page at all.
 
 ## Version and updates
 
