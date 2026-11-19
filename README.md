@@ -8,9 +8,9 @@ the retail media network: shopper events, Sponsored Products, display ads (image
 | `int_irios` | The storefront: tracker, events, ads, push, consent, the IRIOS browser id on the order and the feed of orders and customers for the sync service | The site's: `int_irios:app_storefront_base` |
 | `bm_irios` | The Business Manager menu *IRIOS Media*: every setting of the integration, with the Sponsored Products positions and the Display placements as tables | Business Manager's: `bm_irios:int_irios` |
 
-> **Status: in development.** It has the settings, the page type of every page, consent, the shopper events,
-> Sponsored Products (results and search box), Display placements, push notifications and «About this ad».
-> Checked end to end on a sandbox with SFRA 8 (see CHANGELOG).
+> Settings in Business Manager, the page type of every page, consent, the shopper events, Sponsored Products (results
+> and search box), Display placements, push notifications, sensitive categories and «About this ad». Checked end to
+> end on a B2C Commerce sandbox with SFRA 8.
 
 The catalog is read by the IRIOS Media sync service with the store's API client (the Admin APIs of SCAPI), and it is
 the only one that sends anything to IRIOS Media. **The orders and the customers it reads from this cartridge**
@@ -219,8 +219,8 @@ header that would widen the scope. So the route is given a **pipeline alias**:
 To check it: open `https://<your storefront>/s/<SiteID>/irios-sw` (or `/irios-sw`): it must answer JavaScript
 directly, with no redirect (a 404 means push is not enabled or the integration is not configured).
 
-Static mappings do not work: B2C Commerce always answers them with a redirect, and browsers refuse a redirected
-service worker. Remove any static mapping for `sw.js` or similar left from an earlier setup. Without the alias, push
+Use the pipeline alias, not a static mapping: B2C Commerce serves static mappings through a redirect, and browsers
+only register a service worker served directly. Without the alias, push
 notifications stay off on the storefront (no `push.serviceWorker` in the configuration) and the `irios` log says why.
 
 ## 8. Sync service access (the feed)
