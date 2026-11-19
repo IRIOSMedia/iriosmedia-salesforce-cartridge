@@ -489,7 +489,7 @@ describe('bm_irios version', function () {
         expect(version).to.equal(require('../../package.json').version);
         expect(version).to.match(/^\d+\.\d+\.\d+$/);
         var changelog = require('fs').readFileSync(require('path').join(__dirname, '../../CHANGELOG.md'), 'utf8');
-        var first = /^## (.+)$/m.exec(changelog)[1];
+        var first = /^## (\S+)/m.exec(changelog)[1];
         expect(['Unreleased', version]).to.include(first);
     });
 });

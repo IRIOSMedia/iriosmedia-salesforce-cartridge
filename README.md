@@ -54,7 +54,7 @@ cartridge.
 **Get the cartridges**: the zip of the latest release, *Assets* of
 [Releases](https://github.com/IRIOSMedia/iriosmedia-salesforce-cartridge/releases)
 (`iriosmedia-salesforce-cartridge-<version>.zip`: the cartridges, the metadata, `bin/upload.sh` and this README), or
-a clone of this repository at the tag of a release (`git checkout v<version>`), never an untagged commit.
+a clone of this repository at the tag of a release (`git checkout <version>`), never an untagged commit.
 
 **With `bin/upload.sh`** (bash, `curl`, `zip`, `python3`). Copy `dw.json.example` to `dw.json` (git-ignored) and fill
 it in:
@@ -476,10 +476,12 @@ The storefront JS (`cartridges/int_irios/cartridge/static/default/js/irios.js`) 
 ### Releasing
 
 1. Set the version (x.y.z) in `package.json` and in `cartridges/bm_irios/cartridge/scripts/irios/version.js`, and
-   rename the CHANGELOG's *Unreleased* section to it (`## x.y.z`). `npm test` checks they match.
-2. `bin/package.sh` builds `dist/iriosmedia-salesforce-cartridge-x.y.z.zip`.
-3. Tag `vx.y.z` and publish a GitHub release for it with that zip and the CHANGELOG section as its notes. The
-   Business Manager notice compares with the tag of the latest release.
+   rename the CHANGELOG's *Unreleased* section to it (`## x.y.z - YYYY-MM-DD`). `npm test` checks they match.
+2. Commit, then `git tag x.y.z && git push origin main x.y.z`. The *Release* workflow runs the tests, builds the zip
+   with `bin/package.sh` and publishes the GitHub release with it and the CHANGELOG section as its notes (no section,
+   no release). The Business Manager notice compares with the tag of the latest release.
+
+`bin/package.sh` alone builds the same zip locally, in `dist/`.
 
 ### Sandbox
 

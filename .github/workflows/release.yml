@@ -1,0 +1,58 @@
+# Release of IRIOS Media for Salesforce B2C Commerce: pushing a version tag (e.g. `git tag 1.0.0 && git push origin 1.0.0`)
+# runs the tests, builds the zip with bin/package.sh (which fails unless package.json and version.js have that version)
+# and publishes a GitHub Release, with the version's CHANGELOG.md section as release notes (bin/release-notes.sh; no
+# section, no release) and the zip iriosmedia-salesforce-cartridge-<version>.zip. Business Manager compares the
+# installed version with the tag of the latest release.
+name: Release
+
+on:
+  push:
+    tags:
+      - '[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Lint and tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  notes:
+    name: Release notes in CHANGELOG.md
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: bin/release-notes.sh "$GITHUB_REF_NAME"
+
+  release:
+    name: Build and publish
+    needs: [test, notes]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build the zip
+        run: bin/package.sh "$GITHUB_REF_NAME"
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          bin/release-notes.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md"
+          gh release create "$GITHUB_REF_NAME" \
+            "dist/iriosmedia-salesforce-cartridge-${GITHUB_REF_NAME}.zip" \
+            --title "IRIOS Media for Salesforce B2C Commerce ${GITHUB_REF_NAME}" \
+            --notes-file "$RUNNER_TEMP/notes.md" \
+            --verify-tag
