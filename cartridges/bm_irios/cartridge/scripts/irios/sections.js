@@ -34,6 +34,7 @@ var MAX_TEXT = 4000;
  * `afterTable`: shown after the page's table instead of before it (as in the other IRIOS Media integrations).
  * `group`: a heading shown before the field, which starts a group of fields.
  * `store` is the type of the site preference: 'string' for the ones defined as string, 'number' for int.
+ * `defaultOn`: a boolean that counts as on while the site has no value for it (metadata not imported again yet).
  */
 var SECTIONS = {
     general: {
@@ -68,6 +69,14 @@ var SECTIONS = {
                 kind: 'boolean',
                 label: 'Treat all searches as sensitive',
                 help: 'Search terms are free text and may reveal a shopper\'s health. With this on, no search event is sent to IRIOS Media and the ads of the search results and of the search box are requested without identifiers.'
+            },
+            {
+                key: 'iriosCheckUpdates',
+                kind: 'boolean',
+                defaultOn: true,
+                group: 'Updates',
+                label: 'Tell me about new versions',
+                help: 'While these pages are open, the browser asks GitHub for the latest release of the cartridge and shows a notice when it is newer than the installed one. Nothing about the store is sent.'
             }
         ],
         required: function (values, errors) {
@@ -208,7 +217,9 @@ function fromPreferences(id, preference) {
     var warnings = [];
     section.fields.forEach(function (field) {
         var value = preference(field.key);
-        values[field.key] = field.kind === 'boolean' ? value === true : text(value);
+        values[field.key] = field.kind === 'boolean'
+            ? value === true || (field.defaultOn === true && (value === null || value === undefined))
+            : text(value);
     });
     return {
         values: values,

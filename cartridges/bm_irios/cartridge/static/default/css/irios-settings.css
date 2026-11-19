@@ -3,6 +3,8 @@
 .irios-settings h1 { font-size: 20px; margin: 0 0 8px; }
 .irios-settings h2 { font-size: 16px; margin: 24px 0 4px; }
 .irios-site { font-weight: normal; color: #706e6b; font-size: 14px; margin-left: 8px; }
+.irios-version { color: #706e6b; margin: 0 0 8px; }
+.irios-notice a { text-decoration: underline; }
 .irios-help { color: #3e3e3c; margin: 4px 0 10px; max-width: 900px; }
 .irios-table { border-collapse: collapse; width: 100%; margin-bottom: 8px; }
 .irios-table th { text-align: left; font-weight: 600; padding: 6px 8px; border-bottom: 1px solid #dddbda; background: #fafaf9; }

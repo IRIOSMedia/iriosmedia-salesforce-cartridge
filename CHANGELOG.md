@@ -23,6 +23,10 @@
 
 ### Added
 
+- Version and updates: Merchant Tools → IRIOS Media shows the installed version, and a notice when GitHub has a newer
+  release, asked by the browser at most every 12 hours with nothing about the store (*General → Updates*, on by
+  default; new site preference `iriosCheckUpdates`). Releases are a zip with the cartridges, the metadata and
+  `bin/upload.sh` (`bin/package.sh`).
 - Sensitive categories (*General → Privacy*): the categories, with everything below them, whose products may reveal a
   shopper's health (GDPR art. 9, DSA art. 26.3), and optionally every search (*Treat all searches as sensitive*, off
   by default). Their pages send no events and request their ads without identifiers, as without consent; cart events

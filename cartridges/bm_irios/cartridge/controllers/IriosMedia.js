@@ -18,6 +18,7 @@ var CSRFProtection = require('dw/web/CSRFProtection');
 var Logger = require('dw/system/Logger');
 var sections = require('*/cartridge/scripts/irios/sections');
 var placements = require('*/cartridge/scripts/irios/placements');
+var version = require('*/cartridge/scripts/irios/version');
 
 var TABLES = { sponsored: 'iriosSponsoredSlots', display: 'iriosDisplay' };
 
@@ -86,6 +87,10 @@ function render(id, model) {
         formats: placements.FORMATS,
         devices: placements.DEVICES,
         siteName: Site.getCurrent().getName(),
+        version: version.VERSION,
+        repository: version.REPOSITORY,
+        // On unless turned off: also while the site has no value yet (metadata not imported again after updating)
+        checkUpdates: Site.getCurrent().getCustomPreferenceValue('iriosCheckUpdates') !== false,
         saveUrl: URLUtils.url('IriosMedia-Save' + section.node).toString()
     });
 }

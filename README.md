@@ -51,6 +51,11 @@ cartridge.
 
 ## 1. Upload
 
+**Get the cartridges**: the zip of the latest release, *Assets* of
+[Releases](https://github.com/IRIOSMedia/iriosmedia-salesforce-cartridge/releases)
+(`iriosmedia-salesforce-cartridge-<version>.zip`: the cartridges, the metadata, `bin/upload.sh` and this README), or
+a clone of this repository at the tag of a release (`git checkout v<version>`), never an untagged commit.
+
 **With `bin/upload.sh`** (bash, `curl`, `zip`, `python3`). Copy `dw.json.example` to `dw.json` (git-ignored) and fill
 it in:
 
@@ -121,6 +126,7 @@ saves nothing while a value is invalid.
 | Consent | `sfra` (default): SFRA tracking consent. `external`: a consent platform (OneTrust, Cookiebot…) calls `window.IriosSfcc.setConsent(true \| false)` when the shopper decides. `always`: consent handled elsewhere. See [Consent](#5-consent) |
 | *Privacy:* Sensitive categories | IDs of the site catalog categories whose products may reveal a shopper's health, one per line; each is shown with its path in the catalog, and one the catalog does not have is not saved. See [Sensitive categories](#sensitive-categories) |
 | *Privacy:* Treat all searches as sensitive | Off by default. Search terms are free text: with it on, searches are sensitive too |
+| *Updates:* Tell me about new versions | On by default. A notice on these pages when GitHub has a newer release: [Version and updates](#version-and-updates) |
 
 **Sponsored Products**: Enable Sponsored Products; Sponsored label (empty: "Sponsored" in the storefront language);
 Single-result search (shows the results page, and its ads, instead of SFRA's redirect to the product when a search
@@ -387,6 +393,27 @@ The cartridge prints its configuration and loads its JS from SFRA's template hoo
 `app.template.afterFooter` (called by SFRA's `common/layout/page.isml`). A theme with its own page layout must keep
 those two hook calls, or nothing of IRIOS Media reaches the page.
 
+## Version and updates
+
+Merchant Tools → IRIOS Media shows the installed version under the title of every page. While those pages are open,
+the browser asks GitHub for the latest release (at most once every 12 hours, sending nothing about the store: no
+referrer, no cookies) and, when it is newer, shows a notice with a link to its release notes. Turn it off in
+*General → Updates → Tell me about new versions*.
+
+B2C Commerce does not update cartridges by itself. To update:
+
+1. Read the release's CHANGELOG section: it says whether the metadata changed or anything must be set up.
+2. Upload the new cartridges as in [Upload](#1-upload). The safe way is a **new code version** with all the
+   cartridges of the instance (yours, SFRA's and the new `int_irios` and `bm_irios`), activated in Administration →
+   Site Development → Code Deployment: to undo, activate the previous code version again. Uploading over the active
+   version takes effect at once and can only be undone by uploading the previous release.
+3. If the CHANGELOG says so, import the metadata again ([Metadata](#2-metadata)): the stored settings are kept.
+4. Check the version under the title of Merchant Tools → IRIOS Media, and the storefront as in
+   [Verification](#verification-and-troubleshooting).
+
+Versions follow [semantic versioning](https://semver.org): a patch only fixes, a minor version adds without breaking,
+a major version may need changes in the store (its CHANGELOG says which).
+
 ## Verification and troubleshooting
 
 In a browser on the storefront (a private window starts with no consent and no stored state):
@@ -445,6 +472,14 @@ npm test   # mocha (cartridge scripts and controllers, dw.* stubbed) + vitest (s
 ```
 
 The storefront JS (`cartridges/int_irios/cartridge/static/default/js/irios.js`) is plain ES5 with no build step.
+
+### Releasing
+
+1. Set the version (x.y.z) in `package.json` and in `cartridges/bm_irios/cartridge/scripts/irios/version.js`, and
+   rename the CHANGELOG's *Unreleased* section to it (`## x.y.z`). `npm test` checks they match.
+2. `bin/package.sh` builds `dist/iriosmedia-salesforce-cartridge-x.y.z.zip`.
+3. Tag `vx.y.z` and publish a GitHub release for it with that zip and the CHANGELOG section as its notes. The
+   Business Manager notice compares with the tag of the latest release.
 
 ### Sandbox
 

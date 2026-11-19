@@ -8,6 +8,9 @@
 
 <div class="irios-settings">
     <h1>IRIOS Media &ndash; ${pdict.title} <span class="irios-site">${pdict.siteName}</span></h1>
+    <p class="irios-version">Version ${pdict.version}</p>
+    <div class="irios-notice irios-warning" id="irios-update" role="status" hidden
+         data-version="${pdict.version}" data-repository="${pdict.repository}" data-check="${pdict.checkUpdates ? 'true' : 'false'}"></div>
 
     <nav class="irios-tabs" aria-label="IRIOS Media settings">
         <isloop items="${pdict.tabs}" var="tab">

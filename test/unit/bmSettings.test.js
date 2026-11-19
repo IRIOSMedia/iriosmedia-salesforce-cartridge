@@ -122,7 +122,8 @@ describe('bm_irios sections', function () {
             'iriosSponsoredEnabled', 'iriosSponsoredSlots', 'iriosSponsoredLabel', 'iriosKeepSingleResult',
             'iriosDisplayEnabled', 'iriosDisplay', 'iriosDisplayInGridAfter', 'iriosSelectors',
             'iriosPushEnabled', 'iriosPushAdUnit', 'iriosPushAuth', 'iriosPushTrigger', 'iriosPushAfterPages', 'iriosPushRepeatDays',
-            'iriosSensitiveCategories', 'iriosSensitiveSearch'
+            'iriosSensitiveCategories', 'iriosSensitiveSearch',
+            'iriosCheckUpdates' // read by the Business Manager pages themselves
         ];
         expect(edited.slice().sort()).to.deep.equal(read.slice().sort());
         expect(function () { sections.get('nope'); }).to.throw();
@@ -139,7 +140,7 @@ describe('bm_irios sections', function () {
         var stored = sections.fromPreferences('general', function (key) { return prefs[key]; });
         expect(stored.values).to.deep.equal({
             iriosEnabled: true, iriosJsDomain: 'shop.iriosmedia.online', iriosStoreId: '7', iriosConsentMode: 'external',
-            iriosSensitiveCategories: '', iriosSensitiveSearch: false
+            iriosSensitiveCategories: '', iriosSensitiveSearch: false, iriosCheckUpdates: true
         });
         var push = sections.fromPreferences('push', function (key) { return key === 'iriosPushAfterPages' ? 3 : null; });
         expect(push.values.iriosPushEnabled).to.equal(false);
@@ -153,7 +154,7 @@ describe('bm_irios sections', function () {
         expect(result.errors).to.deep.equal([]);
         expect(result.preferences).to.deep.equal({
             iriosEnabled: true, iriosJsDomain: 'shop.iriosmedia.online', iriosStoreId: '12', iriosConsentMode: 'always',
-            iriosSensitiveCategories: null, iriosSensitiveSearch: false
+            iriosSensitiveCategories: null, iriosSensitiveSearch: false, iriosCheckUpdates: false
         });
         var settings = core.build(result.preferences);
         expect(settings.configured).to.equal(true);
@@ -165,7 +166,7 @@ describe('bm_irios sections', function () {
         expect(result.errors).to.deep.equal([]);
         expect(result.preferences).to.deep.equal({
             iriosEnabled: false, iriosJsDomain: null, iriosStoreId: null, iriosConsentMode: 'sfra',
-            iriosSensitiveCategories: null, iriosSensitiveSearch: false
+            iriosSensitiveCategories: null, iriosSensitiveSearch: false, iriosCheckUpdates: false
         });
     });
 
@@ -327,7 +328,8 @@ describe('bm_irios IriosMedia controller', function () {
             'dw/system/Logger': { getLogger: function () { return { info: function () {} }; } },
             'dw/catalog/CatalogMgr': { getCategory: function (id) { return categories[id] || null; } },
             '*/cartridge/scripts/irios/sections': sections,
-            '*/cartridge/scripts/irios/placements': placements
+            '*/cartridge/scripts/irios/placements': placements,
+            '*/cartridge/scripts/irios/version': helpers.loadBm('scripts/irios/version')
         });
     }
 
@@ -362,6 +364,21 @@ describe('bm_irios IriosMedia controller', function () {
     afterEach(function () {
         delete global.request;
         delete global.response;
+    });
+
+    it('every page shows the installed version and asks for new ones unless turned off', function () {
+        var c = controller();
+        c.General();
+        expect(rendered.model.version).to.equal(require('../../package.json').version);
+        expect(rendered.model.repository).to.equal('IRIOSMedia/iriosmedia-salesforce-cartridge');
+        expect(rendered.model.checkUpdates, 'no value yet: on').to.equal(true);
+        var field = rendered.model.fields.filter(function (f) { return f.key === 'iriosCheckUpdates'; })[0];
+        expect(field.value, 'shown checked while the site has no value').to.equal(true);
+        prefs.iriosCheckUpdates = false;
+        c.Push();
+        expect(rendered.model.checkUpdates).to.equal(false);
+        c.General();
+        expect(rendered.model.fields.filter(function (f) { return f.key === 'iriosCheckUpdates'; })[0].value).to.equal(false);
     });
 
     it('every page and save is public, and each page links to the others', function () {
@@ -463,5 +480,16 @@ describe('bm_irios IriosMedia controller', function () {
         expect(prefs.iriosEnabled).to.equal(false);
         expect(rendered.model.errors[0]).to.contain('nothing was saved');
         expect(rendered.model.fields[1].value).to.equal('shop.iriosmedia.online');
+    });
+});
+
+describe('bm_irios version', function () {
+    it('is the version of package.json, an x.y.z with its section in the CHANGELOG (or Unreleased before tagging)', function () {
+        var version = helpers.loadBm('scripts/irios/version').VERSION;
+        expect(version).to.equal(require('../../package.json').version);
+        expect(version).to.match(/^\d+\.\d+\.\d+$/);
+        var changelog = require('fs').readFileSync(require('path').join(__dirname, '../../CHANGELOG.md'), 'utf8');
+        var first = /^## (.+)$/m.exec(changelog)[1];
+        expect(['Unreleased', version]).to.include(first);
     });
 });

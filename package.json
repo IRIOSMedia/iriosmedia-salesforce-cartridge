@@ -1,5 +1,6 @@
 {
   "name": "iriosmedia-salesforce-cartridge",
+  "version": "1.0.0",
   "private": true,
   "license": "GPL-2.0-or-later",
   "description": "IRIOS Media for Salesforce B2C Commerce (SFRA): development tooling and tests. Not part of the cartridge.",

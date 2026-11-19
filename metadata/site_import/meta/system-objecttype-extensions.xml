@@ -62,6 +62,14 @@
                 <externally-managed-flag>false</externally-managed-flag>
                 <default-value>false</default-value>
             </attribute-definition>
+            <attribute-definition attribute-id="iriosCheckUpdates">
+                <display-name xml:lang="x-default">Tell me about new versions</display-name>
+                <description xml:lang="x-default">Edited in Merchant Tools → IRIOS Media → General (bm_irios). While the IRIOS Media pages of Business Manager are open, the browser asks GitHub for the latest release of the cartridge and shows a notice when it is newer. Nothing about the store is sent.</description>
+                <type>boolean</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <default-value>true</default-value>
+            </attribute-definition>
             <attribute-definition attribute-id="iriosSponsoredEnabled">
                 <display-name xml:lang="x-default">Enable</display-name>
                 <description xml:lang="x-default">Sponsored Products in the search results and in the search suggestions (at most one there, at the top).</description>
