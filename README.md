@@ -460,3 +460,7 @@ Tested on a B2C Commerce sandbox with SFRA 8 (RefArch).
 - `E2E_SPEC=consent-sfra.spec.mjs e2e/run.sh`: the "sfra" consent mode (the site with Consent = SFRA tracking consent):
   nothing before answering SFRA's tracking consent dialog or after "No"; after "Yes", the tracker starts on the same
   page and the events go out.
+
+## License
+
+[GPL-2.0-or-later](LICENSE).
