@@ -13,14 +13,14 @@ var selectors = require('*/cartridge/scripts/irios/selectors');
 
 /** Theme selectors, in the order of the page, with what each one finds in the storefront's HTML. */
 var SELECTORS = [
-    { name: 'grid', label: 'Results grid', help: 'The grid of a category or of the search results.' },
-    { name: 'item', label: 'Product in the grid', help: 'One product of that grid.' },
-    { name: 'listingControls', label: 'Sorting and pagination', help: 'Sorting, result count and pagination: a placement goes after them.' },
-    { name: 'sidebar', label: 'Category sidebar', help: 'The sidebar of a category page.' },
-    { name: 'productTabs', label: 'Product description', help: 'The tabs or description of a product page.' },
-    { name: 'related', label: 'Related products', help: 'Related and recommended products of a product page.' },
-    { name: 'suggestions', label: 'Search suggestions', help: 'The live search suggestions panel.' },
-    { name: 'suggestionItem', label: 'Product in the suggestions', help: 'One product suggestion inside that panel.' }
+    { name: 'grid', label: 'Results grid', help: 'The grid of a category or of the search results. Sponsored Products go inside it.' },
+    { name: 'item', label: 'Product in the grid', help: 'One product of that grid (the selector finds every one). Sponsored Products take their positions among them.' },
+    { name: 'listingControls', label: 'Sorting and pagination', help: 'Sorting, result count and pagination: the "Category: bottom" placement goes after them. Not needed with Manual only placements.' },
+    { name: 'sidebar', label: 'Category sidebar', help: 'The sidebar of a category page, for "Category: sidebar". Not needed with Manual only placements.' },
+    { name: 'productTabs', label: 'Product description', help: 'The tabs or description of a product page, for "Product: description". Not needed with Manual only placements.' },
+    { name: 'related', label: 'Related products', help: 'Related and recommended products of a product page, for "Product: related". Not needed with Manual only placements.' },
+    { name: 'suggestions', label: 'Search suggestions', help: 'The live search suggestions panel, for the sponsored row at its top.' },
+    { name: 'suggestionItem', label: 'Product in the suggestions', help: 'One product suggestion inside that panel: the sponsored row is a copy of it.' }
 ];
 var SELECTORS_KEY = 'iriosSelectors';
 var MAX_SELECTOR = 500;

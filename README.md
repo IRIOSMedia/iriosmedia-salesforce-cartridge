@@ -382,12 +382,20 @@ integration.
 
 ## Themes other than SFRA
 
-The ads are placed by finding things in the storefront's HTML (the results grid, a tile, the sidebar, the product
-description, the suggestions panel). The defaults are SFRA's. A storefront with its own theme writes its CSS selectors
-in **IRIOS Media → Display → Theme selectors**, one field per element (results grid, product in the grid, sorting and
-pagination, category sidebar, product description, related products, search suggestions, product in the
-suggestions). An empty field keeps the SFRA default, which the field shows. No version of the cartridge is needed for
-a theme.
+The ads are placed by finding parts of the storefront's HTML by their CSS selectors. The defaults are SFRA's, so a
+storefront on SFRA's markup leaves them all empty. A storefront with its own theme writes its own selectors in
+**Merchant Tools → IRIOS Media → Display → Theme selectors** (they are used by Sponsored Products too); an empty field
+keeps the SFRA default, which the field shows. No version of the cartridge is needed for a theme.
+
+| Selector | Used by | Without it in a theme of its own |
+|---|---|---|
+| Results grid, Product in the grid | Sponsored Products in the results: the ads go inside the grid at their positions, and the repeated organic result is hidden. Also Display *Category: top*, *in grid* and *bottom* | Needed: Sponsored Products are placed only inside the grid |
+| Search suggestions, Product in the suggestions | The Sponsored Products row at the top of the search box suggestions | Needed for that row |
+| Sorting and pagination, Category sidebar, Product description, Related products | The automatic Display positions *Category: bottom* (after the pagination), *Category: sidebar*, *Product: description* and *Product: related* | Optional: those placements can be set to **Manual only** and placed with Page Designer or a template include instead ([Display](#display), [Page Designer](#6-page-designer)) |
+
+To find a selector: open the page in the browser, right-click the element → *Inspect*, and use a class or id that
+only that element has (e.g. `.my-results-grid`). Check it in the browser console with
+`document.querySelectorAll('<selector>')`: it must find that element (for *Product in the grid*, one per product).
 
 The cartridge prints its configuration and loads its JS from SFRA's template hooks `app.template.htmlHead` and
 `app.template.afterFooter` (called by SFRA's `common/layout/page.isml`). A theme with its own page layout must keep
