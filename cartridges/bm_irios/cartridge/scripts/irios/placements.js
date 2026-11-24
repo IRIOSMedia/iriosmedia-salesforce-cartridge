@@ -10,16 +10,25 @@
 
 var core = require('*/cartridge/scripts/irios/settingsCore');
 
-/** Display positions with the names shared by every IRIOS Media integration. */
+/**
+ * Display positions: the common catalog of every IRIOS Media integration. The ad unit of each one is named in IRIOS
+ * Media like the position (adUnit), with "-mobile" for the mobile one; the page suggests it as the tag. The home page
+ * has no automatic position: every home page is different, so its placements (home-main, home-secondary) are Manual
+ * only, placed with the "IRIOS Banner" Page Designer component or the Irios-Banner include where the merchant wants.
+ */
 var POSITIONS = [
-    { value: '', label: 'Manual only' },
-    { value: 'category_sidebar', label: 'Category: sidebar' },
-    { value: 'category_before_products', label: 'Category: top' },
-    { value: 'category_in_grid', label: 'Category: in grid' },
-    { value: 'category_after_products', label: 'Category: bottom' },
-    { value: 'product_before_description', label: 'Product: description' },
-    { value: 'product_before_related', label: 'Product: related' }
-];
+    { value: '', label: 'Manual only', adUnit: '' },
+    { value: 'category_before_products', label: 'Category: top', adUnit: 'plp-top' },
+    { value: 'category_in_grid', label: 'Category: in grid', adUnit: 'plp-in-grid' },
+    { value: 'category_after_products', label: 'Category: bottom', adUnit: 'plp-bottom' },
+    { value: 'category_sidebar', label: 'Category: sidebar', adUnit: 'plp-sidebar' },
+    { value: 'product_before_description', label: 'Product: description', adUnit: 'pdp-main' },
+    { value: 'product_before_related', label: 'Product: related', adUnit: 'pdp-secondary' }
+].map(function (position) {
+    // What the select shows: the position and, for an automatic one, the name of its ad unit in IRIOS Media
+    position.text = position.adUnit ? position.label + ' (' + position.adUnit + ')' : position.label;
+    return position;
+});
 var FORMATS = [{ value: 'image', label: 'Image' }, { value: 'video', label: 'Video' }];
 var DEVICES = [{ value: 'all', label: 'All' }, { value: 'desktop', label: 'Desktop' }, { value: 'mobile', label: 'Mobile' }];
 

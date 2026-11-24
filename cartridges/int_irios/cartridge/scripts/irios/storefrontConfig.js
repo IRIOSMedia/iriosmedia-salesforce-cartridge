@@ -7,14 +7,28 @@
  */
 
 /**
- * Salesforce locale (es_ES, en_US, default) as BCP 47 (es-ES), the format irios-loader.js expects; null if none.
- * @param {string} locale - request locale id
+ * Language of every banner, video and Sponsored Products auction, in the format irios-loader.js requires (es or
+ * es-ES): the first usable of the given Salesforce locales (the request's, then the site's default). Each one as
+ * language and region (es_ES → es-ES) or, if the region cannot be used, the language alone (es_419 → es). The
+ * locale `default` has no language, so the next one is tried. Null if none has a language: the storefront then
+ * skips the auction instead of having the loader reject it.
+ * @param {...string} locales - Salesforce locale ids, in order of preference
  * @returns {string|null} language tag
  */
-function language(locale) {
-    var parts = String(locale || '').split('_');
-    var tag = parts[0].toLowerCase() + (parts[1] ? '-' + parts[1].toUpperCase() : '');
-    return /^[a-z]{2,3}(-[A-Z]{2,3})?$/.test(tag) ? tag : null;
+function language() {
+    var format = /^[a-z]{2,3}(-[A-Z]{2,3})?$/;
+    for (var i = 0; i < arguments.length; i += 1) {
+        var parts = String(arguments[i] || '').trim().split(/[_-]/);
+        var lang = parts[0].toLowerCase();
+        var tag = lang + (parts[1] ? '-' + parts[1].toUpperCase() : '');
+        if (format.test(tag)) {
+            return tag;
+        }
+        if (format.test(lang)) {
+            return lang;
+        }
+    }
+    return null;
 }
 
 /**
@@ -48,9 +62,9 @@ function plainEvents(events) {
  *     not classify
  * @param {Array|undefined} events - res.viewData.iriosEvents: events of the page (catalog data only on cached pages)
  * @param {Object} urls - {context, cards}
- * @param {Object} extras - {selectors, adInfo, serviceWorker}: what only the server knows (the storefront's
- *     selectors, the texts of «About this ad» and the URL of the push service worker, null when it cannot control the
- *     storefront: then push is left out)
+ * @param {Object} extras - {selectors, adInfo, serviceWorker, defaultLocale}: what only the server knows (the
+ *     storefront's selectors, the texts of «About this ad», the URL of the push service worker, null when it cannot
+ *     control the storefront: then push is left out, and the site's default locale, for a request locale `default`)
  * @param {string} locale - request locale id
  * @returns {Object} configuration
  */
@@ -68,7 +82,8 @@ function build(settings, page, events, urls, locale, extras) {
         storeId: settings.storeId,
         consentMode: settings.consentMode,
         consentCookie: 'irios_consent',
-        language: language(locale),
+        // Every auction's language: the request locale, else the site's default (never `default` itself)
+        language: language(locale, more.defaultLocale),
         page: page || { pageType: '' },
         // "Treat all searches as sensitive": the search box of any page asks for its ads without identifiers too
         sensitiveSearch: settings.sensitiveSearch === true,

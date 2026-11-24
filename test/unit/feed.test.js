@@ -88,9 +88,78 @@ describe('the feed the sync service reads', function () {
         expect(result.tax).to.equal(6.94);
         expect(result.shipping).to.equal(5);
         expect(result.discount).to.equal(2);
-        expect(result.items).to.deep.equal([
+        expect(result.items).to.have.length(1);
+        expect(result.items[0]).to.include(
             { productId: 'M1-XS', parentId: 'M1', quantity: 2, price: 20.95, priceAfterDiscounts: 19.95 }
-        ]);
+        );
+    });
+
+    it('a gross site with two tax rates gives the exact amounts without taxes, line by line', function () {
+        // 2 × 12.10 at 21 % with 10 % off the product, 1 × 11.00 at 10 %, then 10 % off the order and shipping at 21 %
+        var shirt = line({
+            productID: 'SHIRT', quantityValue: 2, basePrice: money(12.1), taxRate: 0.21,
+            netPrice: money(20), grossPrice: money(24.2), tax: money(4.2),
+            adjustedNetPrice: money(18), adjustedGrossPrice: money(21.78), adjustedTax: money(3.78)
+        });
+        var book = line({
+            productID: 'BOOK', quantityValue: 1, basePrice: money(11), taxRate: 0.1, product: { variant: false },
+            netPrice: money(10), grossPrice: money(11), tax: money(1),
+            adjustedNetPrice: money(10), adjustedGrossPrice: money(11), adjustedTax: money(1)
+        });
+        var o = Object.assign(order({}, [shirt, book]), {
+            merchandizeTotalNetPrice: money(30),
+            merchandizeTotalGrossPrice: money(35.2),
+            adjustedMerchandizeTotalNetPrice: money(25.2),
+            adjustedMerchandizeTotalGrossPrice: money(29.5),
+            shippingTotalNetPrice: money(4),
+            adjustedShippingTotalNetPrice: money(4),
+            shippingTotalGrossPrice: money(4.84),
+            totalTax: money(5.14),
+            totalGrossPrice: money(34.34)
+        });
+
+        var result = feed.order(o, true, sha256Hex);
+
+        expect(result).to.include({ subtotalNet: 30, discountNet: 4.8, shippingNet: 4, taxTotal: 5.14, total: 34.34 });
+        // What was paid is exactly the net amounts plus the taxes
+        expect(Math.round((result.subtotalNet - result.discountNet + result.shippingNet + result.taxTotal) * 100) / 100)
+            .to.equal(result.total);
+        // The amounts the site shows keep their meaning
+        expect(result).to.include({ subtotal: 35.2, shipping: 4.84, discount: 5.7, gross: true });
+        expect(result.items[0]).to.include({
+            taxRate: 0.21, netPrice: 20, grossPrice: 24.2, tax: 4.2,
+            adjustedNetPrice: 18, adjustedGrossPrice: 21.78, adjustedTax: 3.78,
+            unitPriceNet: 10, unitPriceGross: 12.1, adjustedUnitPriceNet: 9, adjustedUnitPriceGross: 10.89
+        });
+        expect(result.items[1]).to.include({
+            taxRate: 0.1, netPrice: 10, grossPrice: 11, tax: 1,
+            unitPriceNet: 10, unitPriceGross: 11, adjustedUnitPriceNet: 10, adjustedUnitPriceGross: 11
+        });
+    });
+
+    it('a net site gives the same amounts, with the shipping after its discount', function () {
+        var item = line({
+            quantityValue: 3, basePrice: money(10), taxRate: 0.19,
+            netPrice: money(30), grossPrice: money(35.7), tax: money(5.7),
+            adjustedNetPrice: money(25), adjustedGrossPrice: money(29.75), adjustedTax: money(4.75)
+        });
+        var o = Object.assign(order({}, [item]), {
+            merchandizeTotalNetPrice: money(30),
+            adjustedMerchandizeTotalNetPrice: money(25),
+            shippingTotalNetPrice: money(5),
+            adjustedShippingTotalNetPrice: money(0), // free shipping
+            totalTax: money(4.75),
+            totalGrossPrice: money(29.75)
+        });
+
+        var result = feed.order(o, false, sha256Hex);
+
+        expect(result).to.include({ subtotalNet: 30, discountNet: 5, shippingNet: 0, taxTotal: 4.75, total: 29.75 });
+        expect(result).to.include({ subtotal: 30, shipping: 5, discount: 5, gross: false });
+        expect(result.items[0]).to.include({
+            unitPriceNet: 10, unitPriceGross: 11.9, adjustedUnitPriceNet: 8.3333, adjustedUnitPriceGross: 9.9167,
+            priceAfterDiscounts: 8.33
+        });
     });
 
     it('a site that works in net sends its amounts without taxes', function () {
@@ -111,7 +180,8 @@ describe('the feed the sync service reads', function () {
     });
 
     it('a browser id that was tampered with is not sent', function () {
-        expect(feed.order(order({ iriosUid: '<script>' }, []), true, sha256Hex).uids.browserId).to.equal(null);
+        expect(feed.order(order({ iriosUid: '<script>', iriosConsent: true }, []), true, sha256Hex).uids.browserId)
+            .to.equal(null);
     });
 
     it('a registered buyer is told apart by their customer number', function () {
@@ -135,6 +205,7 @@ describe('the feed the sync service reads', function () {
 
         expect(result.total).to.equal(null);
         expect(result.discount).to.equal(0);
+        expect(result).to.include({ subtotalNet: null, discountNet: null, shippingNet: null, taxTotal: null });
         expect(result.items).to.deep.equal([]);
         expect(result.address).to.equal(null);
         expect(result.uids).to.deep.equal({ crm: null, emailSha256: null, phoneSha256: null, browserId: null });
@@ -168,6 +239,8 @@ describe('the feed the sync service reads', function () {
 
         expect(result.items[0].parentId).to.equal(null);
         expect(result.items[0].priceAfterDiscounts).to.equal(20.95); // the base price, not a division by zero
+        expect(result.items[0].adjustedUnitPriceGross).to.equal(null);
+        expect(result.items[0].taxRate).to.equal(null);
         expect(result.items[1].parentId).to.equal(null);
     });
 
@@ -184,7 +257,8 @@ describe('the feed the sync service reads', function () {
             phoneMobile: '600123123',
             creationDate: new Date('2026-09-01T10:00:00Z'),
             lastModified: new Date('2026-11-11T13:52:15Z'),
-            addressBook: { preferredAddress: { countryCode: { value: 'ES' }, stateCode: 'M', postalCode: '28001' } }
+            addressBook: { preferredAddress: { countryCode: { value: 'ES' }, stateCode: 'M', postalCode: '28001' } },
+            custom: { iriosConsent: true }
         };
 
         var result = feed.customer(profile, sha256Hex);
@@ -198,6 +272,51 @@ describe('the feed the sync service reads', function () {
             address: { country: 'ES', region: 'M', postcode: '28001' }
         });
         expect(JSON.stringify(result)).to.not.contain('ana@example.com');
+    });
+
+    it('an order placed without consent is the purchase alone: no identifiers and no address', function () {
+        [{ iriosConsent: false, iriosUid: 'fc:' + COOKIE }, {}, null].forEach(function (custom) {
+            var withoutConsent = order(custom, [line()]);
+            withoutConsent.customerNo = '00001';
+
+            var result = feed.order(withoutConsent, true, sha256Hex);
+
+            expect(result.uids).to.deep.equal({ crm: null, emailSha256: null, phoneSha256: null, browserId: null });
+            expect(result.address).to.equal(null);
+            expect(result.consent).to.equal(false);
+            // The purchase itself is still there
+            expect(result.registered).to.equal(true);
+            expect(result.total).to.equal(49.9);
+            expect(result.items).to.have.length(1);
+        });
+    });
+
+    it('a customer whose latest answer is not yes leaves without identifiers and without address', function () {
+        var profile = {
+            customerNo: '00001', email: EMAIL, phoneMobile: '600123123',
+            addressBook: { preferredAddress: { countryCode: { value: 'ES' }, stateCode: 'M', postalCode: '28001' } },
+            custom: { iriosConsent: false }
+        };
+
+        var result = feed.customer(profile, sha256Hex);
+
+        expect(result.uids).to.deep.equal({ crm: null, emailSha256: null, phoneSha256: null });
+        expect(result.address).to.equal(null);
+        expect(feed.customer(Object.assign({}, profile, { custom: null }), sha256Hex).uids.crm).to.equal(null);
+    });
+
+    it('a consent withdrawal leaves with the same uids as an order', function () {
+        var result = feed.revocation({
+            custom: { ID: 'customer-00001', revokedAt: new Date('2026-11-12T08:00:00Z'), crm: '00001', emailSha256: EMAIL_HASH }
+        });
+
+        expect(result).to.deep.equal({
+            id: 'customer-00001',
+            revokedAt: '2026-11-12T08:00:00.000Z',
+            uids: { crm: '00001', emailSha256: EMAIL_HASH, phoneSha256: null, browserId: null }
+        });
+        expect(feed.revocation({ custom: { ID: 'browser-' + COOKIE, browserId: COOKIE } }).uids)
+            .to.deep.equal({ crm: null, emailSha256: null, phoneSha256: null, browserId: COOKIE });
     });
 });
 
@@ -223,7 +342,7 @@ describe('phone numbers', function () {
     });
 
     it('hashedUids drops what it cannot use instead of sending it wrong', function () {
-        var uids = identity.hashedUids(null, 'no-es-un-correo', '123', 'ES', sha256Hex);
+        var uids = identity.hashedUids(null, 'not-an-email', '123', 'ES', sha256Hex);
 
         expect(uids).to.deep.equal({ crm: null, emailSha256: null, phoneSha256: null });
     });

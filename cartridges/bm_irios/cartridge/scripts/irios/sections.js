@@ -30,7 +30,7 @@ var MAX_TEXT = 4000;
 
 /**
  * Fields of each page. kind: boolean (checkbox), enum (select), domain, positiveInt, int (with min/max), text or
- * categories (IDs of the site catalog, one per line, each shown with its name).
+ * categories (IDs of the site catalog, stored one per line, chosen in a checkbox tree of the site catalog).
  * `afterTable`: shown after the page's table instead of before it (as in the other IRIOS Media integrations).
  * `group`: a heading shown before the field, which starts a group of fields.
  * `store` is the type of the site preference: 'string' for the ones defined as string, 'number' for int.
@@ -62,7 +62,7 @@ var SECTIONS = {
                 group: 'Privacy',
                 label: 'Sensitive categories',
                 placeholder: 'One category ID per line',
-                help: 'Categories whose products may reveal a shopper\'s health (GDPR art. 9). Their subcategories are included, also the ones created later. On their pages and the pages of their products no event is sent to IRIOS Media and ads are requested without identifiers; cart events leave their products out, and orders with any of their products are not sent to IRIOS Media. Use the category IDs of the site catalog (Merchant Tools → Products and Catalogs → Catalogs).'
+                help: 'Categories whose products may reveal a shopper\'s health (GDPR art. 9). A marked category covers all its subcategories, also the ones created later. On their pages and the pages of their products no event is sent to IRIOS Media and ads are requested without identifiers; cart events leave their products out, and orders with any of their products are not sent to IRIOS Media.'
             },
             {
                 key: 'iriosSensitiveSearch',
@@ -93,7 +93,7 @@ var SECTIONS = {
         fields: [
             { key: 'iriosSponsoredEnabled', kind: 'boolean', label: 'Enable Sponsored Products' },
             { key: 'iriosSponsoredLabel', kind: 'text', max: 40, label: 'Sponsored label', placeholder: 'Sponsored', help: 'Text that tells an ad apart from organic results. Empty: "Sponsored" in the storefront language.' },
-            { key: 'iriosKeepSingleResult', kind: 'boolean', label: 'Single-result search', help: 'Show the results page (and its ads) instead of redirecting to the product when a search has one result.' }
+            { key: 'iriosKeepSingleResult', kind: 'boolean', label: 'Single-result search', help: 'SFRA already shows the results page, with its ads, when a search has one result. This setting matches the other IRIOS Media integrations, whose platforms open the product instead; in SFRA it has no effect.' }
         ],
         required: function (values, errors, rows) {
             if (values.iriosSponsoredEnabled === true && rows === 0) {
@@ -229,15 +229,22 @@ function fromPreferences(id, preference) {
 }
 
 /**
- * The values of a page from the submitted form. An unchecked checkbox is not submitted: false.
+ * The values of a page from the submitted form. An unchecked checkbox is not submitted: false. A categories field
+ * comes as one checkbox per marked category (or as the one-per-line text box when there is no tree): its values,
+ * one per line; nothing checked is an empty value.
  * @param {string} id - section
  * @param {function(string): string|null} param - the submitted value of a request parameter, null when absent
+ * @param {function(string): string[]} [all] - every submitted value of a request parameter
  * @returns {{values: Object, selectors: Object}} values by key, as typed
  */
-function fromRequest(id, param) {
+function fromRequest(id, param, all) {
     var section = get(id);
     var values = {};
     section.fields.forEach(function (field) {
+        if (field.kind === 'categories' && all) {
+            values[field.key] = all(field.key).map(text).join('\n').trim();
+            return;
+        }
         var value = param(field.key);
         values[field.key] = field.kind === 'boolean' ? value === 'true' : text(value);
     });
@@ -268,6 +275,145 @@ function categories(value, catalog) {
     return core.sensitiveCategoryIds(value).map(function (id) {
         return { id: id, path: catalog ? catalog.categoryPath(id) : null };
     });
+}
+
+/** How much of the site catalog the sensitive categories tree shows: levels below the root, and categories. */
+var TREE_LIMITS = { depth: 12, nodes: 5000 };
+
+/** How many marked categories the one-line summary names. */
+var SUMMARY_NAMES = 3;
+
+/**
+ * The categories below a catalog's root as plain nodes, in catalog order, online and offline ones. Works with
+ * dw.catalog.Category (getSubCategories() gives every subcategory, sorted as in the catalog) and stays within
+ * TREE_LIMITS, so a catalog with thousands of categories still gives a page of sane size.
+ * @param {Object} root - the root category of the site catalog
+ * @param {Object} [limits] - {depth, nodes}, TREE_LIMITS by default
+ * @returns {{nodes: Array, truncated: boolean}} nodes {id, name, online, children}; truncated when the limits left
+ *     categories out
+ */
+function catalogTree(root, limits) {
+    var max = limits || TREE_LIMITS;
+    var count = 0;
+    var truncated = false;
+    function children(category) {
+        var list = category && typeof category.getSubCategories === 'function' ? category.getSubCategories() : null;
+        return list ? list.toArray() : [];
+    }
+    function walk(category, depth) {
+        var nodes = [];
+        children(category).forEach(function (child) {
+            if (count >= max.nodes) {
+                truncated = true;
+                return;
+            }
+            count += 1;
+            var node = {
+                id: String(child.ID),
+                name: String(child.displayName || child.ID),
+                online: child.online === true,
+                children: []
+            };
+            nodes.push(node);
+            if (depth + 1 < max.depth) {
+                node.children = walk(child, depth + 1);
+            } else if (children(child).length) {
+                truncated = true;
+            }
+        });
+        return nodes;
+    }
+    return { nodes: walk(root, 0), truncated: truncated };
+}
+
+/** The one-line summary of the marked categories: how many, and the first ones by path. */
+function treeSummary(labels) {
+    if (!labels.length) {
+        return 'No sensitive categories';
+    }
+    return labels.length + (labels.length === 1 ? ' category' : ' categories') + ' marked: '
+        + labels.slice(0, SUMMARY_NAMES).join(', ') + (labels.length > SUMMARY_NAMES ? '…' : '');
+}
+
+/**
+ * The checkbox tree of a categories field, flattened in document order for the template (which cannot recurse):
+ * each row is one category with its depth; a row with children opens their list, and `closers` says how many lists
+ * end after it. A category is `checked` when it is marked (`own`) or below a marked one (`included`, shown disabled,
+ * as the storefront treats it). A branch starts `expanded` when a category below it is marked.
+ * Marked IDs that the tree does not show are listed apart: `extra` when the catalog has them (beyond the limits of
+ * the tree, or the root), `missing` when it does not (an old value), so saving never drops them by surprise.
+ * @param {string} value - the field as typed or stored
+ * @param {Object} catalog - {categoryPath: function(id): string|null, tree: function(): {nodes, truncated}|null}
+ * @returns {Object|null} {rows, extra, missing, truncated, limits, count, summary}, or null without a site catalog tree
+ */
+function categoryTree(value, catalog) {
+    var tree = catalog && typeof catalog.tree === 'function' ? catalog.tree() : null;
+    if (!tree) {
+        return null;
+    }
+    var marked = core.sensitiveCategoryIds(value);
+    var isMarked = {};
+    marked.forEach(function (id) { isMarked[id] = true; });
+    var rows = [];
+    var shown = {};
+    function walk(nodes, depth, names, covered) {
+        var containsMarked = false;
+        nodes.forEach(function (node) {
+            var path = names.concat([node.name]);
+            var own = isMarked[node.id] === true;
+            var row = {
+                id: node.id,
+                name: node.name,
+                path: path.join(' > '),
+                online: node.online,
+                depth: depth,
+                own: own,
+                included: covered,
+                checked: own || covered,
+                hasChildren: node.children.length > 0,
+                expanded: false,
+                index: rows.length,
+                closers: []
+            };
+            rows.push(row);
+            shown[node.id] = row;
+            if (row.hasChildren) {
+                row.expanded = walk(node.children, depth + 1, path, covered || own);
+                rows[rows.length - 1].closers.push(true);
+            }
+            containsMarked = containsMarked || own || row.expanded;
+        });
+        return containsMarked;
+    }
+    walk(tree.nodes, 0, [], false);
+    var extra = [];
+    var missing = [];
+    marked.forEach(function (id) {
+        if (shown[id]) {
+            return;
+        }
+        var path = catalog.categoryPath(id);
+        if (path) {
+            extra.push({ id: id, path: path });
+        } else {
+            missing.push({ id: id });
+        }
+    });
+    return {
+        rows: rows,
+        extra: extra,
+        missing: missing,
+        truncated: tree.truncated === true,
+        limits: TREE_LIMITS,
+        count: marked.length,
+        summary: treeSummary(marked.map(function (id) {
+            if (shown[id]) {
+                return shown[id].path;
+            }
+            var known = extra.filter(function (e) { return e.id === id; })[0];
+            return known ? known.path : id;
+        }))
+    };
 }
 
 /** The value to store for one field, or an error. Empty fields store null (the storefront uses its default). */
@@ -359,11 +505,11 @@ function validate(id, form, rows, catalog) {
 
 /**
  * What the page template shows: each field with its value (the ones before the page's table, and the ones after it),
- * and the theme selectors with the SFRA default each one keeps when it is empty. A categories field lists each ID
- * with its path in the site catalog.
+ * and the theme selectors with the SFRA default each one keeps when it is empty. A categories field has the checkbox
+ * tree of the site catalog (categoryTree), and lists each ID with its path for when there is no tree.
  * @param {string} id - section
  * @param {{values: Object, selectors: Object}} form - fromPreferences or fromRequest
- * @param {Object} [catalog] - {categoryPath: function(id): string|null}
+ * @param {Object} [catalog] - {categoryPath: function(id): string|null, tree: function(): Object|null}
  * @returns {{fields: Array, fieldsAfterTable: Array, selectors: Array}} for the template
  */
 function view(id, form, catalog) {
@@ -381,6 +527,7 @@ function view(id, form, catalog) {
                 value: form.values[field.key],
                 group: field.group || '',
                 categories: field.kind === 'categories' ? categories(form.values[field.key], catalog) : [],
+                tree: field.kind === 'categories' ? categoryTree(form.values[field.key], catalog) : null,
                 afterTable: field.afterTable === true
             };
         });
@@ -409,6 +556,9 @@ function tabs() {
 module.exports = {
     SECTIONS: SECTIONS,
     SELECTORS: SELECTORS,
+    TREE_LIMITS: TREE_LIMITS,
+    catalogTree: catalogTree,
+    categoryTree: categoryTree,
     get: get,
     keys: keys,
     fromPreferences: fromPreferences,

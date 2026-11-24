@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<metadata xmlns="http://www.demandware.com/xml/impex/metadata/2006-10-31">
+    <custom-type type-id="IriosRevocation">
+        <display-name xml:lang="x-default">IRIOS Media consent withdrawal</display-name>
+        <description xml:lang="x-default">A shopper who withdrew their consent to IRIOS Media: one for the browser and one for the logged-in customer. The IRIOS Media sync service reads them from the irios-feed Custom API (revocations) and erases that shopper in IRIOS Media. Only hashed identifiers are kept, never an email or a phone in clear.</description>
+        <staging-mode>no-staging</staging-mode>
+        <storage-scope>site</storage-scope>
+        <!-- Only a mailbox for the sync service, which reads it every few minutes: B2C Commerce deletes each record 90 days after it was last changed -->
+        <retention-days>90</retention-days>
+        <key-definition attribute-id="ID">
+            <display-name xml:lang="x-default">ID</display-name>
+            <description xml:lang="x-default">browser-&lt;IRIOS browser id&gt; or customer-&lt;customer number&gt;.</description>
+            <type>string</type>
+            <min-length>0</min-length>
+        </key-definition>
+        <attribute-definitions>
+            <attribute-definition attribute-id="revokedAt">
+                <display-name xml:lang="x-default">Withdrawn at</display-name>
+                <description xml:lang="x-default">When the consent was withdrawn.</description>
+                <type>datetime</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+            </attribute-definition>
+            <attribute-definition attribute-id="browserId">
+                <display-name xml:lang="x-default">IRIOS browser id</display-name>
+                <description xml:lang="x-default">The IRIOS Media browser id (irs1P) of the browser that withdrew the consent.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <min-length>0</min-length>
+            </attribute-definition>
+            <attribute-definition attribute-id="crm">
+                <display-name xml:lang="x-default">Customer number</display-name>
+                <description xml:lang="x-default">Customer number of the logged-in customer who withdrew the consent.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <min-length>0</min-length>
+            </attribute-definition>
+            <attribute-definition attribute-id="emailSha256">
+                <display-name xml:lang="x-default">Email (SHA-256)</display-name>
+                <description xml:lang="x-default">SHA-256 of the customer's trimmed, lowercased email.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <min-length>0</min-length>
+            </attribute-definition>
+            <attribute-definition attribute-id="phoneSha256">
+                <display-name xml:lang="x-default">Phone (SHA-256)</display-name>
+                <description xml:lang="x-default">SHA-256 of the customer's phone in E.164.</description>
+                <type>string</type>
+                <mandatory-flag>false</mandatory-flag>
+                <externally-managed-flag>false</externally-managed-flag>
+                <min-length>0</min-length>
+            </attribute-definition>
+        </attribute-definitions>
+        <group-definitions>
+            <attribute-group group-id="IriosMedia">
+                <display-name xml:lang="x-default">IRIOS Media</display-name>
+                <attribute attribute-id="revokedAt"/>
+                <attribute attribute-id="browserId"/>
+                <attribute attribute-id="crm"/>
+                <attribute attribute-id="emailSha256"/>
+                <attribute attribute-id="phoneSha256"/>
+            </attribute-group>
+        </group-definitions>
+    </custom-type>
+</metadata>

@@ -24,6 +24,8 @@ function routes(settings) {
         '*/cartridge/scripts/irios/settings': { load: function () { return settings; } },
         '*/cartridge/scripts/irios/consent': { granted: function () { return false; } },
         '*/cartridge/scripts/irios/identity': { uids: function () { return []; } },
+        '*/cartridge/scripts/irios/cookies': { value: function () { return null; } },
+        '*/cartridge/scripts/irios/revocation': {},
         'dw/system/Site': { getCurrent: function () { return { getName: function () { return 'My "Shop"'; } }; } },
         '*/cartridge/scripts/irios/serviceWorker': helpers.load('scripts/irios/serviceWorker')
     });

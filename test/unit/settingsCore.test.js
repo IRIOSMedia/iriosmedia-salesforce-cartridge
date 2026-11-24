@@ -85,6 +85,27 @@ describe('settingsCore', function () {
         expect(read.map(function (p) { return p.tag + ':' + p.device; })).to.deep.equal(['side-all:desktop', 'side-desktop:desktop']);
     });
 
+    it('the home page has no automatic position: it is placed by hand, every home page is different', function () {
+        expect(core.DISPLAY_POSITIONS).to.deep.equal(['', 'category_before_products', 'category_in_grid',
+            'category_after_products', 'category_sidebar', 'product_before_description', 'product_before_related']);
+    });
+
+    it('a placement saved with a home page position of an earlier version is read as Manual only, not dropped', function () {
+        [false, true].forEach(function (strict) {
+            var errors = [];
+            var list = core.display([
+                { tag: 'home-main', device: 'desktop', id: 1, auth: 'a', position: 'home_main' },
+                { tag: 'home-main-mobile', device: 'mobile', id: 2, auth: 'b', position: 'home_main' },
+                { tag: 'home-secondary', id: 3, auth: 'c', position: 'home_secondary' },
+                { tag: 'home-top', id: 4, auth: 'd', position: 'home_top' }
+            ], errors, strict);
+            expect(list.map(function (p) { return p.tag + ':' + p.device + ':' + p.position; })).to.deep.equal([
+                'home-main:desktop:', 'home-main-mobile:mobile:', 'home-secondary:all:'
+            ]);
+            expect(errors).to.deep.equal(['Placement "home-top": unknown position "home_top"']);
+        });
+    });
+
     it('push: only when enabled, with ad unit ID and auth; after a purchase unless after_pages', function () {
         var errors = [];
         var on = { iriosPushEnabled: true, iriosPushAdUnit: '5', iriosPushAuth: 'x' };

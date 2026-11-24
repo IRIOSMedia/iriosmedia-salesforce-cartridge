@@ -1,7 +1,8 @@
 'use strict';
 
 /**
- * IRIOS Media feed: the orders and the customers of a site as the IRIOS Media sync service reads them, **with the
+ * IRIOS Media feed: the orders, the customers and the consent withdrawals of a site as the IRIOS Media sync service
+ * reads them, **with the
  * identifiers already hashed here**. The service never receives an email, a phone or a name in clear, and its API
  * client does not need access to the Orders or the Customers API of SCAPI: only to this endpoint (scope
  * `c_irios_feed`) and to the catalog.
@@ -10,7 +11,8 @@
  * else's order (site preference "Limit Storefront Order Access"), and the storefront must not expose this at all.
  *
  * Paging is by cursor (`c_cursor`, the position in the result) over the orders or customers modified since
- * `c_updatedSince`, sorted by modification date. `nextCursor` is null on the last page.
+ * `c_updatedSince`, sorted by modification date (the withdrawals: recorded since, sorted by `revokedAt`).
+ * `nextCursor` is null on the last page.
  *
  * Orders with a product of a sensitive category (health, see scripts/irios/sensitive.js) are left out: the purchase
  * never reaches IRIOS Media. A page then has fewer elements than `c_limit`, and the cursor still moves by `c_limit`.
@@ -126,8 +128,8 @@ exports.getIriosOrders = function () {
 exports.getIriosOrders.public = true;
 
 /**
- * Registered customers who said yes to IRIOS Media when they last ordered (`Profile.custom.iriosConsent`), modified
- * since `c_updatedSince`, with the identifiers hashed.
+ * Registered customers whose latest answer to IRIOS Media is yes (`Profile.custom.iriosConsent`), modified since
+ * `c_updatedSince`, with the identifiers hashed.
  */
 exports.getIriosCustomers = function () {
     try {
@@ -147,5 +149,23 @@ exports.getIriosCustomers = function () {
     }
 };
 exports.getIriosCustomers.public = true;
+
+/**
+ * Consent withdrawals recorded since `c_updatedSince` (custom objects IriosRevocation, see
+ * scripts/irios/revocation.js): the shoppers the sync service erases in IRIOS Media, with the same uids as an order.
+ */
+exports.getIriosRevocations = function () {
+    try {
+        var CustomObjectMgr = require('dw/object/CustomObjectMgr');
+        var feed = require('*/cartridge/scripts/irios/feed');
+        var revocation = require('*/cartridge/scripts/irios/revocation');
+        var iterator = CustomObjectMgr.queryCustomObjects(revocation.TYPE, 'custom.revokedAt >= {0}',
+            'custom.revokedAt asc', since());
+        RESTResponseMgr.createSuccess(read(iterator, page(), feed.revocation)).render();
+    } catch (e) {
+        failed('revocations', e);
+    }
+};
+exports.getIriosRevocations.public = true;
 
 exports.ERROR_TYPE = ERROR_TYPE;

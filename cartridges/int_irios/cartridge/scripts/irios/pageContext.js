@@ -106,10 +106,40 @@ function context(pageType, extra) {
     return result;
 }
 
+/** Whether a value of the query string is there and not blank. */
+function given(value) {
+    return value !== null && value !== undefined && String(value).trim() !== '';
+}
+
+/**
+ * Whether an SFRA listing without a search (`q`) or a category (`cgid`) is still a listing the merchant set up: a
+ * promotion (`pmid`), a price range (`pmin`, `pmax`) or attribute refinements such as a brand (`prefn1`/`prefv1`,
+ * which SFRA's query string also reads into `preferences`). Such a page is MERCHANDISING; a listing with none of
+ * them has nothing to tell the auction, and gets no type.
+ *
+ * @param {Object} querystring - req.querystring of Search-Show
+ * @returns {boolean} the listing is a merchandising page
+ */
+function merchandising(querystring) {
+    var qs = querystring || {};
+    if (given(qs.q) || given(qs.cgid)) {
+        return false;
+    }
+    if (given(qs.pmid) || given(qs.pmin) || given(qs.pmax)) {
+        return true;
+    }
+    var preferences = qs.preferences && typeof qs.preferences === 'object' ? qs.preferences : {};
+    var refined = Object.keys(preferences).some(function (name) { return given(preferences[name]); });
+    return refined || Object.keys(qs).some(function (name) {
+        return /^prefv\d+$/.test(name) && given(qs[name]) && given(qs['prefn' + name.slice(5)]);
+    });
+}
+
 module.exports = {
     PAGE_TYPES: PAGE_TYPES,
     DISPLAY_PAGE_TYPES: DISPLAY_PAGE_TYPES,
     categoryPath: categoryPath,
     productCategoryPath: productCategoryPath,
-    context: context
+    context: context,
+    merchandising: merchandising
 };

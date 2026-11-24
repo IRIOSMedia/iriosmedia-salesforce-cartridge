@@ -48,6 +48,23 @@ describe('pageContext', function () {
         expect(pageContext.context('HOMEPAGE', { sensitive: false })).to.deep.equal({ pageType: 'HOMEPAGE' });
     });
 
+    it('a listing without a search or a category is MERCHANDISING when a promotion, a price range or a refinement sets it up', function () {
+        expect(pageContext.merchandising({ pmid: 'summer-sale' })).to.equal(true);
+        expect(pageContext.merchandising({ pmin: '10', pmax: '50' })).to.equal(true);
+        // SFRA's query string reads prefn1/prefv1 into preferences; the raw pair counts as well
+        expect(pageContext.merchandising({ preferences: { brand: 'Bauer' } })).to.equal(true);
+        expect(pageContext.merchandising({ prefn1: 'brand', prefv1: 'Bauer' })).to.equal(true);
+    });
+
+    it('a search or a category listing is never MERCHANDISING, and a listing with nothing to tell gets no type', function () {
+        expect(pageContext.merchandising({ q: 'stick', pmid: 'summer-sale' })).to.equal(false);
+        expect(pageContext.merchandising({ cgid: 'sticks', preferences: { brand: 'Bauer' } })).to.equal(false);
+        expect(pageContext.merchandising({})).to.equal(false);
+        expect(pageContext.merchandising({ srule: 'top-sellers', sz: '24', start: '0' })).to.equal(false);
+        expect(pageContext.merchandising({ pmid: ' ', preferences: { brand: '' }, prefn1: 'brand' })).to.equal(false);
+        expect(pageContext.merchandising(null)).to.equal(false);
+    });
+
     it('the search is cut to 255 characters', function () {
         expect(pageContext.context('SEARCH', { searchQuery: new Array(300).join('a') }).searchQuery).to.have.length(255);
     });

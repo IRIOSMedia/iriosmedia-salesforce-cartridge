@@ -56,6 +56,15 @@ describe('identity', function () {
         expect(identity.browserUid(null)).to.equal(null);
     });
 
+    it('an email without "@" is not hashed, the same rule as the feed', function () {
+        ['not-an-email', '@example.com', '  '].forEach(function (email) {
+            var customer = { authenticated: true, profile: { customerNo: '00012', email: email } };
+            expect(identity.uids(customer, hash)).to.deep.equal([{ namespace: 'CRM', uid: '00012' }]);
+            expect(identity.hashedUids('00012', email, null, null, hash).emailSha256).to.equal(null);
+        });
+        expect(identity.cleanEmail(' Ana@Example.COM ')).to.equal('ana@example.com');
+    });
+
     it('guests have no uids', function () {
         expect(identity.uids({ authenticated: false, profile: null }, hash)).to.deep.equal([]);
         expect(identity.uids(null, hash)).to.deep.equal([]);

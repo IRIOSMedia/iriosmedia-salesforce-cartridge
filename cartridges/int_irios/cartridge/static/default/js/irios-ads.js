@@ -69,7 +69,9 @@
 		var valid = ( units || [] ).filter( function ( u ) {
 			return u && u.adUnit && u.auth && u.positions && u.positions.length;
 		} );
-		if ( ! valid.length || ! searchQuery ) {
+		// Same language as every other auction; irios-loader.js rejects a product auction without a valid one
+		var language = sfcc._internal.auctionLanguage();
+		if ( ! valid.length || ! searchQuery || ! language ) {
 			return Promise.resolve( [] );
 		}
 		return loadLoader()
@@ -77,7 +79,7 @@
 				var loader = new window.IriosLoader( assign( adUser( pageType ), {
 					pageType: pageType,
 					searchQuery: String( searchQuery ).slice( 0, 255 ),
-					language: cfg.language,
+					language: language,
 					adUnits: valid.map( function ( u ) {
 						return { id: u.adUnit, auth: u.auth, type: 'product', maxAds: u.positions.length };
 					} )

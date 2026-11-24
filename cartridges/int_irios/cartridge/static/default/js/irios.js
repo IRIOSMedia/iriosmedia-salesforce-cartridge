@@ -25,6 +25,28 @@
 		return;
 	}
 
+	/**
+	 * Language of every banner, video and Sponsored Products auction, in the format irios-loader.js requires (es or
+	 * es-ES): the site's (cfg.language, printed by the server from the request locale). es_ES or es-es are rewritten
+	 * as es-ES and, if the region cannot be used, the language alone (es). null if there is no usable language: then
+	 * the auction is skipped, since irios-loader.js would reject it.
+	 *
+	 * @returns {string|null} the language
+	 */
+	function auctionLanguage() {
+		var format = /^[a-z]{2,3}(-[A-Z]{2,3})?$/;
+		if ( typeof cfg.language !== 'string' ) {
+			return null;
+		}
+		var parts = cfg.language.trim().split( /[-_]/ );
+		var language = parts[ 0 ].toLowerCase();
+		var tag = parts.length > 1 ? language + '-' + parts[ 1 ].toUpperCase() : language;
+		if ( format.test( tag ) ) {
+			return tag;
+		}
+		return format.test( language ) ? language : null;
+	}
+
 	var SESSION_KEY = 'irios_session_id';
 	var DEDUP_MS = 2000;
 	var state = { consent: false, uids: [], ready: false, trackerReady: false, queue: [], recent: {}, lastVariant: null };
@@ -128,19 +150,61 @@
 		} ).catch( function () {} );
 	}
 
-	/** Consent withdrawn: forget the visitor (IRIOS cookies and the session id). */
+	/** How long the cookies wait for Irios-Revoke before they are cleared anyway. */
+	var REVOKE_WAIT_MS = 3000;
+
+	/**
+	 * Tells the server that the shopper withdrew their consent (Irios-Revoke), so IRIOS Media erases this browser and
+	 * the logged-in customer. The server reads the browser id from the irs1P cookie of this very request, never from
+	 * a body, so this goes before the cookie is cleared. keepalive lets it finish if the shopper leaves the page.
+	 *
+	 * @returns {Promise} settled when the request is done (or could not be sent)
+	 */
+	function revoke() {
+		var url = cfg.urls && cfg.urls.revoke;
+		try {
+			if ( url && window.fetch ) {
+				return window.fetch( url, {
+					method: 'POST',
+					credentials: 'same-origin',
+					keepalive: true,
+					headers: { Accept: 'application/json' }
+				} ).catch( function () {} );
+			}
+			if ( url && window.navigator && typeof window.navigator.sendBeacon === 'function' ) {
+				window.navigator.sendBeacon( url );
+			}
+		} catch ( e ) {
+			// never break the storefront
+		}
+		return Promise.resolve();
+	}
+
+	/**
+	 * Consent withdrawn: nothing more is tracked from now on, the server records the withdrawal, and then the visitor
+	 * is forgotten (IRIOS cookies and the session id).
+	 */
 	function stop() {
 		state.uids = [];
 		state.queue = [];
 		state.trackerReady = false;
-		[ 'irs1P', 'irsUserData' ].forEach( function ( name ) {
-			document.cookie = name + '=; Max-Age=0; path=/';
-		} );
 		try {
 			window.sessionStorage.removeItem( SESSION_KEY );
 		} catch ( e ) {
 			// no storage
 		}
+		var forgotten = false;
+		function forget() {
+			if ( forgotten ) {
+				return;
+			}
+			forgotten = true;
+			[ 'irs1P', 'irsUserData' ].forEach( function ( name ) {
+				document.cookie = name + '=; Max-Age=0; path=/';
+			} );
+		}
+		setTimeout( forget, REVOKE_WAIT_MS );
+		revoke().then( forget, forget );
 	}
 
 	// ---- Session id: one per browser tab -------------------------------------------------------------------------
@@ -320,7 +384,8 @@
 		},
 		// Used by the other parts of this file (events, ads, display, push) and by the tests
 		_internal: {
-			cfg: cfg, state: state, adUser: adUser, sensitiveAt: sensitiveAt, loadLoader: loadLoader, sessionId: sessionId, refresh: refresh
+			cfg: cfg, state: state, adUser: adUser, sensitiveAt: sensitiveAt, loadLoader: loadLoader, sessionId: sessionId, refresh: refresh,
+			auctionLanguage: auctionLanguage
 		}
 	};
 

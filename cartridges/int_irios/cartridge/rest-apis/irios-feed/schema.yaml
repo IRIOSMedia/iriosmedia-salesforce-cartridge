@@ -1,6 +1,6 @@
-# IRIOS Media feed: the contract of the Custom API implemented in script.js. The sync service reads the orders and the
-# customers of a site from here, with the identifiers already hashed by the cartridge, so no email, phone or name ever
-# leaves Salesforce in clear.
+# IRIOS Media feed: the contract of the Custom API implemented in script.js. The sync service reads the orders, the
+# customers and the consent withdrawals of a site from here, with the identifiers already hashed by the cartridge, so
+# no email, phone or name ever leaves Salesforce in clear.
 #
 # The retailer's API client (Account Manager) only needs the scope c_irios_feed for this, plus sfcc.catalogs and
 # sfcc.products for the catalog: it never gets access to the Orders or the Customers API of SCAPI.
@@ -9,8 +9,8 @@ info:
   version: 1.0.0
   title: IRIOS Media feed
   description: >-
-    Orders and customers of a site for the IRIOS Media sync service, with the identifiers (customer number, email and
-    phone) already hashed in Salesforce.
+    Orders, customers and consent withdrawals of a site for the IRIOS Media sync service, with the identifiers
+    (customer number, email and phone) already hashed in Salesforce.
 components:
   securitySchemes:
     AmOAuth2:
@@ -19,7 +19,7 @@ components:
         clientCredentials:
           tokenUrl: https://account.demandware.com/dwsso/oauth2/access_token
           scopes:
-            c_irios_feed: Read the IRIOS Media feed of orders and customers
+            c_irios_feed: Read the IRIOS Media feed of orders, customers and consent withdrawals
   parameters:
     siteId:
       in: query
@@ -55,7 +55,9 @@ components:
   schemas:
     Uids:
       type: object
-      description: The identifiers of the shopper, already hashed. Null when the shopper does not have that one.
+      description: >-
+        The identifiers of the shopper, already hashed. Null when the shopper does not have that one, and all of them
+        null on an order placed without consent.
       properties:
         crm:
           type: string
@@ -72,7 +74,7 @@ components:
     Address:
       type: object
       nullable: true
-      description: Of the address, only what IRIOS Media uses as traits.
+      description: Of the address, only what IRIOS Media uses as traits. Null on an order placed without consent.
       properties:
         country:
           type: string
@@ -100,6 +102,62 @@ components:
         priceAfterDiscounts:
           type: number
           nullable: true
+        taxRate:
+          type: number
+          nullable: true
+          description: >-
+            The tax rate of the line (0.21 is 21 %).
+        netPrice:
+          type: number
+          nullable: true
+          description: >-
+            The whole line (all its units) without taxes, before discounts.
+        grossPrice:
+          type: number
+          nullable: true
+          description: >-
+            The whole line with taxes, before discounts.
+        tax:
+          type: number
+          nullable: true
+          description: >-
+            The taxes of the whole line, before discounts.
+        adjustedNetPrice:
+          type: number
+          nullable: true
+          description: >-
+            The whole line without taxes, after its product discounts (order discounts are not split
+            into the lines: they are in the discountNet of the order).
+        adjustedGrossPrice:
+          type: number
+          nullable: true
+          description: >-
+            The whole line with taxes, after its product discounts.
+        adjustedTax:
+          type: number
+          nullable: true
+          description: >-
+            The taxes of the whole line, after its product discounts.
+        unitPriceNet:
+          type: number
+          nullable: true
+          description: >-
+            netPrice divided by the quantity (4 decimals).
+        unitPriceGross:
+          type: number
+          nullable: true
+          description: >-
+            grossPrice divided by the quantity (4 decimals).
+        adjustedUnitPriceNet:
+          type: number
+          nullable: true
+          description: >-
+            adjustedNetPrice divided by the quantity (4 decimals).
+        adjustedUnitPriceGross:
+          type: number
+          nullable: true
+          description: >-
+            adjustedGrossPrice divided by the quantity (4 decimals).
     Order:
       type: object
       properties:
@@ -140,6 +198,7 @@ components:
         total:
           type: number
           nullable: true
+          description: What the shopper paid, taxes and shipping included.
         subtotal:
           type: number
           nullable: true
@@ -152,6 +211,29 @@ components:
         discount:
           type: number
           nullable: true
+        subtotalNet:
+          type: number
+          nullable: true
+          description: >-
+            Sum of the lines before any discount, without taxes and without shipping. Exact also on
+            a gross site: B2C Commerce computes it line by line with the tax rate of each line.
+        discountNet:
+          type: number
+          nullable: true
+          description: >-
+            Product and order discounts, without taxes, as a positive amount (shipping discounts are
+            already in shippingNet).
+        shippingNet:
+          type: number
+          nullable: true
+          description: >-
+            Shipping after its discounts, without taxes.
+        taxTotal:
+          type: number
+          nullable: true
+          description: >-
+            All the taxes of the order: products and shipping. subtotalNet - discountNet + shippingNet
+            + taxTotal = total.
         items:
           type: array
           items:
@@ -171,6 +253,21 @@ components:
           $ref: '#/components/schemas/Uids'
         address:
           $ref: '#/components/schemas/Address'
+    Revocation:
+      type: object
+      description: >-
+        A shopper who withdrew their consent: IRIOS Media erases what it holds of these identifiers. One for the
+        browser and one for the logged-in customer, if any.
+      properties:
+        id:
+          type: string
+          description: Stable id of the withdrawal (browser-<browserId> or customer-<customer number>).
+        revokedAt:
+          type: string
+          nullable: true
+          description: When the consent was withdrawn (ISO 8601, UTC).
+        uids:
+          $ref: '#/components/schemas/Uids'
     Error:
       type: object
       properties:
@@ -246,6 +343,36 @@ paths:
                     type: array
                     items:
                       $ref: '#/components/schemas/Customer'
+                  nextCursor:
+                    type: string
+                    nullable: true
+        "500":
+          description: The feed could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /revocations:
+    get:
+      summary: Shoppers who withdrew their consent, with the identifiers hashed
+      operationId: getIriosRevocations
+      parameters:
+        - $ref: '#/components/parameters/siteId'
+        - $ref: '#/components/parameters/updatedSince'
+        - $ref: '#/components/parameters/cursor'
+        - $ref: '#/components/parameters/limit'
+      responses:
+        "200":
+          description: One page of consent withdrawals, oldest first
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Revocation'
                   nextCursor:
                     type: string
                     nullable: true

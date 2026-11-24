@@ -39,6 +39,41 @@ describe("storefront JS: consent and context", () => {
     expect(window.IriosSfcc._internal.adUser().consent).toEqual({ gdpr: false });
   });
 
+  it("withdrawing consent posts Irios-Revoke while the IRIOS cookie is still there, and then forgets the browser", async () => {
+    let consent = true;
+    const page = storefront({
+      config: { consentMode: "external", urls: { context: "/Irios-Context", cards: "/Irios-Cards", revoke: "/Irios-Revoke" } },
+      context: () => ({ consent, uids: [] }),
+    });
+    await settle();
+    document.cookie = "irs1P=fc:0f8fad5b-d9cb-469f-a165-70867728950e; path=/";
+
+    consent = false;
+    window.IriosSfcc.setConsent(false);
+    await settle();
+
+    const revoke = page.calls.filter((call) => call.url === "/Irios-Revoke");
+    expect(revoke).toHaveLength(1);
+    expect(revoke[0].options.method).toBe("POST");
+    expect(revoke[0].options.keepalive).toBe(true);
+    expect(revoke[0].options.credentials).toBe("same-origin");
+    // The server reads the browser id from the cookie of this request, never from a body
+    expect(revoke[0].options.body).toBeUndefined();
+    expect(revoke[0].cookies).toContain("irs1P=fc:0f8fad5b");
+    expect(document.cookie).not.toContain("irs1P");
+  });
+
+  it("no withdrawal is posted while the consent stays as it was", async () => {
+    const page = storefront({
+      config: { urls: { context: "/Irios-Context", revoke: "/Irios-Revoke" } },
+      context: { consent: false, uids: [] },
+    });
+    await settle();
+    window.IriosSfcc._internal.refresh();
+    await settle();
+    expect(page.requests).not.toContain("/Irios-Revoke");
+  });
+
   it("onReady runs once consent is known", async () => {
     storefront({ config: {}, context: { consent: true, uids: [] } });
     const seen = await new Promise((resolve) => window.IriosSfcc.onReady((s) => resolve(s.consent)));

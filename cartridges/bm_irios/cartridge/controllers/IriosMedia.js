@@ -24,9 +24,20 @@ var TABLES = { sponsored: 'iriosSponsoredSlots', display: 'iriosDisplay' };
 
 /**
  * The site catalog, for the sensitive categories of General: the path of names of a category (from the top-level
- * category, without the root), or null when the site catalog has no category with that ID.
+ * category, without the root), or null when the site catalog has no category with that ID; and the tree of its
+ * categories for the checkboxes (null without a site catalog, and then the page shows a text box of IDs instead).
  */
 var catalog = {
+    tree: function () {
+        try {
+            var siteCatalog = require('dw/catalog/CatalogMgr').getSiteCatalog();
+            var root = siteCatalog ? siteCatalog.getRoot() : null;
+            return root ? sections.catalogTree(root) : null;
+        } catch (e) {
+            Logger.getLogger('irios', 'irios').error('IRIOS Media: the site catalog could not be read: {0}', e.message);
+            return null;
+        }
+    },
     categoryPath: function (id) {
         var category = require('dw/catalog/CatalogMgr').getCategory(id);
         if (!category) {
@@ -117,7 +128,7 @@ function show(id) {
 function save(id) {
     var handler = function () {
         var section = sections.get(id);
-        var form = sections.fromRequest(id, param);
+        var form = sections.fromRequest(id, param, values);
         var rows = section.table ? placements.fromRequest(values)[section.table] : null;
         if (!CSRFProtection.validateRequest()) {
             render(id, { form: form, rows: rows, errors: ['The page expired before saving: nothing was saved. Save again.'] });

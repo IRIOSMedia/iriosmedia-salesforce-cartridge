@@ -62,6 +62,7 @@ function fakeServer() {
         append: function (name, fn) { routes[name] = fn; },
         prepend: function (name, fn) { routes['before:' + name] = fn; },
         get: function (name, fn) { routes[name] = fn; },
+        post: function (name, fn) { routes[name] = fn; routes['method:' + name] = 'POST'; },
         exports: function () { return { routes: routes }; }
     };
 }

@@ -77,12 +77,15 @@ function afterFooter(pdict) {
     var adInfo = require('*/cartridge/scripts/irios/adInfo');
     var urls = {
         context: URLUtils.url('Irios-Context').toString(),
+        revoke: URLUtils.url('Irios-Revoke').toString(),
         cards: settings.sponsoredEnabled ? URLUtils.url('Irios-Cards').toString() : null
     };
     var extras = {
         selectors: selectors.build(settings.selectorsRaw),
         adInfo: adInfo.build(URLUtils.url('Page-Show', 'cid', PRIVACY_PAGE).toString()),
-        serviceWorker: settings.push ? serviceWorkerUrl(URLUtils.url('Irios-ServiceWorker').toString()) : null
+        serviceWorker: settings.push ? serviceWorkerUrl(URLUtils.url('Irios-ServiceWorker').toString()) : null,
+        // For a request in the locale `default`, which has no language: the site's default locale
+        defaultLocale: require('dw/system/Site').getCurrent().getDefaultLocale()
     };
     var config = storefrontConfig.build(settings, pdict && pdict.irios, pdict && pdict.iriosEvents, urls,
         request.locale, extras); // eslint-disable-line no-undef

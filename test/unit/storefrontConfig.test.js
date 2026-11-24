@@ -10,6 +10,24 @@ describe('storefrontConfig', function () {
         expect(storefrontConfig.language('default')).to.equal(null);
     });
 
+    it('the language of every auction is valid for irios-loader.js or null, never anything it would reject', function () {
+        // `default` has no language: the site's default locale is used instead
+        expect(storefrontConfig.language('default', 'es_ES')).to.equal('es-ES');
+        expect(storefrontConfig.language('default', 'default')).to.equal(null);
+        // A region irios-loader.js does not accept: the language alone
+        expect(storefrontConfig.language('es_419')).to.equal('es');
+        expect(storefrontConfig.language('es-es')).to.equal('es-ES');
+        expect(storefrontConfig.language('', 'fr_FR')).to.equal('fr-FR');
+        expect(storefrontConfig.language()).to.equal(null);
+        ['es_ES', 'es_419', 'zh_Hans_CN', 'default', 'EN', 'x', ''].forEach(function (locale) {
+            var tag = storefrontConfig.language(locale);
+            expect(tag === null || /^[a-z]{2,3}(-[A-Z]{2,3})?$/.test(tag)).to.equal(true, locale + ' → ' + tag);
+        });
+        var config = storefrontConfig.build({ jsDomain: 'shop.iriosmedia.online', storeId: 42, display: [] },
+            undefined, undefined, { context: '/ctx' }, 'default', { defaultLocale: 'en_GB' });
+        expect(config.language).to.equal('en-GB');
+    });
+
     it('only site settings and the page context (no visitor data, pages are cached)', function () {
         var config = storefrontConfig.build({
             jsDomain: 'shop.iriosmedia.online', storeId: 42, consentMode: 'sfra',
@@ -46,14 +64,14 @@ describe('storefrontConfig', function () {
             push: { id: 9, auth: 'p', trigger: 'after_pages', afterPages: 2, repeatDays: 30 }
         };
         var extras = {
-            selectors: { grid: '.mi-rejilla' },
+            selectors: { grid: '.my-grid' },
             adInfo: { title: 'Why you see this ad' },
             serviceWorker: '/s/RefArch/irios-sw'
         };
 
         var config = storefrontConfig.build(settings, { pageType: 'SEARCH' }, [], { context: '/c', cards: '/cards' }, 'es_ES', extras);
 
-        expect(config.selectors.grid).to.equal('.mi-rejilla');
+        expect(config.selectors.grid).to.equal('.my-grid');
         expect(config.adInfo.title).to.equal('Why you see this ad');
         expect(config.urls.cards).to.equal('/cards');
         // The URL of the pipeline alias, the one the push ad unit in IRIOS Media points to; no scope: it is registered

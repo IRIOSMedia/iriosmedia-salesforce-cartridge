@@ -12,9 +12,9 @@ var selectors = helpers.load('scripts/irios/selectors');
  */
 describe('theme selectors', function () {
     it('a storefront can change where its grid is', function () {
-        var result = selectors.build('{"grid": ".mi-rejilla"}');
+        var result = selectors.build('{"grid": ".my-grid"}');
 
-        expect(result.grid).to.equal('.mi-rejilla');
+        expect(result.grid).to.equal('.my-grid');
         expect(result.item).to.equal(selectors.DEFAULTS.item); // the rest keep theirs
     });
 
@@ -36,6 +36,10 @@ describe('theme selectors', function () {
         expect(result.grid).to.equal(selectors.DEFAULTS.grid);
         expect(result.item).to.equal(selectors.DEFAULTS.item);
         expect(result.invented).to.equal(undefined); // only the ones the JS looks for
+    });
+
+    it('there is no home page selector: the home page is placed by hand', function () {
+        expect(selectors.build('{"homeContent": ".my-home"}').homeContent).to.equal(undefined);
     });
 
     it('a preference that is not JSON leaves the storefront as it is, not broken', function () {

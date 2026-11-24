@@ -8,8 +8,13 @@
 
 var CONSENT_MODES = ['sfra', 'external', 'always'];
 /** Common catalog of automatic positions of every IRIOS Media integration ('': placed by hand only) */
-var DISPLAY_POSITIONS = ['', 'category_sidebar', 'category_before_products', 'category_in_grid', 'category_after_products',
-    'product_before_description', 'product_before_related'];
+var DISPLAY_POSITIONS = ['', 'category_before_products', 'category_in_grid', 'category_after_products',
+    'category_sidebar', 'product_before_description', 'product_before_related'];
+/**
+ * Home page positions of earlier versions. The home page is now always placed by hand (every home page is different),
+ * so a row saved with one of them is read as Manual only and keeps working by its tag.
+ */
+var FORMER_HOME_POSITIONS = ['home_main', 'home_secondary'];
 /** Device of a Display placement: the same spot can have one row per device (desktop from 768 px) */
 var DISPLAY_DEVICES = ['all', 'desktop', 'mobile'];
 var MAX_SLOTS = 50;
@@ -116,6 +121,9 @@ function display(rows, errors, strict) {
         var id = trim(row && row.id);
         var auth = trim(row && row.auth);
         var position = trim(row && row.position);
+        if (FORMER_HOME_POSITIONS.indexOf(position) !== -1) {
+            position = '';
+        }
         if (!tag && !id && !auth) {
             return;
         }

@@ -38,7 +38,7 @@ function tile(pid, name) {
   </div>`;
 }
 
-const grid = (pids) => `<div class="container"><div class="product-grid">${pids.map((p) => tile(p, "Bolso " + p)).join("")}</div></div>`;
+const grid = (pids) => `<div class="container"><div class="product-grid">${pids.map((p) => tile(p, "Bag " + p)).join("")}</div></div>`;
 
 /** What Irios-Cards answers: the storefront's own tile for each advertised product. */
 const cards = (ids) => ids.map((id) => `<div data-irios-card="${id}">${tile(id, "Anuncio " + id)}</div>`).join("");
@@ -202,19 +202,19 @@ describe("Sponsored Products in the search results", () => {
   });
 
   it("a storefront that names its grid differently is adapted from Business Manager", async () => {
-    const body = `<div class="mi-rejilla"><div class="mi-ficha"><div class="product" data-pid="1"><a href="/p/1.html">Uno</a></div></div></div>`;
+    const body = `<div class="my-grid"><div class="my-tile"><div class="product" data-pid="1"><a href="/p/1.html">One</a></div></div></div>`;
     const page = storefront({
-      config: { page: SEARCH, sponsored: UNITS, adInfo: AD_INFO, selectors: { grid: ".mi-rejilla", item: ".mi-ficha" } },
+      config: { page: SEARCH, sponsored: UNITS, adInfo: AD_INFO, selectors: { grid: ".my-grid", item: ".my-tile" } },
       context: { consent: true, uids: [] },
       scripts: ["ad-info", "ads"],
       body,
       ads: () => [productAd(7, "47", 0)],
-      cards: (ids) => ids.map((id) => `<div data-irios-card="${id}"><div class="mi-ficha"><div class="product" data-pid="${id}"><a href="/p/${id}.html">Anuncio</a></div></div></div>`).join(""),
+      cards: (ids) => ids.map((id) => `<div data-irios-card="${id}"><div class="my-tile"><div class="product" data-pid="${id}"><a href="/p/${id}.html">Anuncio</a></div></div></div>`).join(""),
     });
     await settle(50);
 
     expect(page.auctions).toHaveLength(1);
-    expect(document.querySelector(".mi-rejilla > .irios-sponsored")).not.toBeNull();
+    expect(document.querySelector(".my-grid > .irios-sponsored")).not.toBeNull();
   });
 });
 
@@ -232,7 +232,7 @@ describe("Sponsored Products in the search box", () => {
 
     const wrapper = document.querySelector(".suggestions-wrapper");
     wrapper.innerHTML = `<div class="suggestions"><div class="product-suggestions">
-      <div class="item"><a href="/p/1.html"><img src="/i/1.jpg" alt="Uno"><span class="name">Uno</span></a></div>
+      <div class="item"><a href="/p/1.html"><img src="/i/1.jpg" alt="One"><span class="name">One</span></a></div>
     </div></div>`;
     await settle(400);
 

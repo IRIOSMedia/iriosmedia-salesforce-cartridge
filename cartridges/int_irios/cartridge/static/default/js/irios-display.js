@@ -2,9 +2,9 @@
  * IRIOS Media for Salesforce B2C Commerce (SFRA): Display placements (image and video banners).
  *
  * Each placement of the settings has a tag and, optionally, one of the automatic positions shared by every IRIOS
- * Media integration (the sidebar or the end of a category listing, inside the grid, before the product description
+ * Media integration (the top, the inside, the end or the sidebar of a category listing, before the product description
  * or before the related products). A placement without a position is placed by hand in a template or in a Page
- * Designer component, with <div class="irios-banner" data-tag="…">.
+ * Designer component, with <div class="irios-banner" data-tag="…">: the home page and any landing page, always.
  *
  * All the placements of the page go in a single auction, and each banner is rendered by the IRIOS loader
  * (render() called from a <script> inside its slot). Nothing here may break the storefront: every step is guarded.
@@ -20,6 +20,7 @@
 	var cfg = sfcc._internal.cfg;
 	var adUser = sfcc._internal.adUser;
 	var loadLoader = sfcc._internal.loadLoader;
+	var auctionLanguage = sfcc._internal.auctionLanguage;
 
 	/** Desktop from this width (the IRIOS Media standard), mobile below it. */
 	var DESKTOP_FROM = 768;
@@ -142,8 +143,8 @@
 	 * @returns {Element[]} slots ready for the auction
 	 */
 	/**
-	 * Category positions only on a category page and product positions only on a product page, as in the other
-	 * integrations: SFRA's search results use the same grid and sidebar as a category, but they are not one.
+	 * Category positions only on a category page and product positions only on a product page (the home page has none:
+	 * it is placed by hand), as in the other integrations: SFRA's search results use the same grid and sidebar as a category, but they are not one.
 	 *
 	 * @param {string} position - the placement's automatic position
 	 * @param {string} pageType - IRIOS page type of this page
@@ -193,9 +194,9 @@
 	}
 
 	/**
-	 * The IRIOS page context of the banners' auction: the page type and what that type requires (the search or the
-	 * category path). Null when the page has no type or lacks what its type requires: then nothing is requested, the
-	 * same rule as in every IRIOS Media integration.
+	 * The IRIOS page context of the banners' auction: the page type, the site's language and what that type requires
+	 * (the search or the category path). Null when the page has no type, there is no valid language or the page lacks
+	 * what its type requires: then nothing is requested, the same rule as in every IRIOS Media integration.
 	 *
 	 * @param {Element[]} list - the slots of the page
 	 * @returns {Object|null} the context
@@ -210,10 +211,12 @@
 				return !! pageType;
 			} );
 		}
-		if ( ! pageType ) {
+		// irios-loader.js rejects a banner or video auction without a valid language: without one, no auction
+		var language = auctionLanguage();
+		if ( ! pageType || ! language ) {
 			return null;
 		}
-		var context = { pageType: pageType };
+		var context = { pageType: pageType, language: language };
 		if ( pageType === 'SEARCH' || pageType === 'SEARCH_BAR' ) {
 			context.searchQuery = String( page.searchQuery || '' ).trim().slice( 0, 255 );
 			if ( ! context.searchQuery ) {
@@ -237,7 +240,7 @@
 		}
 		var context = bannerPage( list );
 		if ( ! context ) {
-			return; // no IRIOS page type for this page: no auction (the slots stay empty)
+			return; // no IRIOS page type or language for this page: no auction (the slots stay empty)
 		}
 		var units = {};
 		list.forEach( function ( slot ) {

@@ -1,8 +1,8 @@
 'use strict';
 
 /**
- * Where each thing is in this storefront's HTML: the results grid, a product tile, the sidebar, the product tabs, the
- * related products. The ads are placed by finding these, so a theme that renders something else needs them changed.
+ * Where each thing is in this storefront's HTML: the results grid, a product tile,
+ * the sidebar, the product tabs, the related products. The ads are placed by finding these, so a theme that renders something else needs them changed.
  *
  * The defaults are SFRA's. A storefront with its own theme overrides them in the site preference
  * `iriosSelectors` (a JSON object by name), without waiting for a version of the cartridge. The storefront JS keeps

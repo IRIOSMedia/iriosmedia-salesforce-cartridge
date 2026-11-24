@@ -7,7 +7,8 @@ SFRA 8.
 
 ### Storefront (`int_irios`)
 
-- Page type (`pageType`) of home, search, category, product, cart, checkout and order confirmation pages.
+- Page type (`pageType`) of home, search, category, product, cart, checkout and order confirmation pages, and
+  `MERCHANDISING` for the listings set up by a promotion (`pmid`), a price range or refinements such as a brand.
 - Consent: SFRA tracking consent (`ConsentTracking-SetConsent` in SFRA 7+, `SetSession` before), an external consent
   platform (`window.IriosSfcc.setConsent()`) or always. The IRIOS Media tracker loads only with consent, and the
   `Irios-Context` endpoint (never cached) gives the consent and the uids of the logged-in shopper (customer number,
@@ -18,11 +19,19 @@ SFRA 8.
   hashed; a number it cannot convert is not sent.
 - Sponsored Products: auction in the browser on the search page, the winners inserted at their positions with the
   storefront's own product tile (`Irios-Cards`), the repeated organic result hidden, and the results waiting for the
-  ads (anti-flicker, 1.5 s at most). One ad at the top of the search box suggestions (`SEARCH_BAR`).
-- Display placements (image and video): automatic positions (sidebar, inside the listing, end of the listing, before
-  the product description, before the related products), the "Category: …" ones on category pages and the
-  "Product: …" ones on product pages; by hand with `Irios-Display` and in Page Designer with the **IRIOS Display**
-  component. A single auction for the whole page.
+  ads (anti-flicker, 1.5 s at most, also when the storefront JS does not load). One ad at the top of the search box
+  suggestions (`SEARCH_BAR`). A search with a single result shows its results page with its ads, as SFRA does.
+- Display placements (image and video): automatic positions from the catalog shared by every IRIOS Media integration
+  (top of the listing, inside it, end of it and the sidebar, before the product description, before the related
+  products), the "Category: …" ones on category pages and the "Product: …" ones on product pages; by hand with
+  `Irios-Display` and in Page Designer with the **IRIOS Display** component. The home page is always placed by hand
+  (every home page is different), usually `home-main` and `home-secondary` with one placement per device; a
+  placement saved with a home position of an earlier build is read as *Manual only*. A single auction for the whole
+  page.
+- Every ad request (banners, videos and Sponsored Products) carries the storefront language, as IRIOS Media
+  requires: the request locale as language and region (`es-ES`), the site's default locale when the request is in
+  `default`, the language alone (`es`) if the region is not usable, and no ads (instead of an error) if there is no
+  usable language at all.
 - Push notifications: the invitation at the configured moment, the service worker served by the cartridge
   (`Irios-ServiceWorker`) at the storefront URL of its pipeline alias `irios-sw` and registered with the IRIOS loader's
   default scope, and the subscription cancelled when consent is withdrawn.
@@ -33,29 +42,50 @@ SFRA 8.
   their ads without identifiers, as without consent; cart events leave their products out; and the orders feed leaves
   out every order with one of their products. Whatever cannot be checked counts as sensitive.
 - Theme selectors: a storefront whose theme does not render SFRA's markup adapts the cartridge from Business Manager.
-- With consent, the IRIOS browser id is kept on each order (`Order.custom.iriosUid`) and the shopper's answer on their
-  profile (`Profile.custom.iriosConsent`), so purchases can be attributed and only the customers who said yes are
-  shared.
+- With consent, the IRIOS browser id is kept on each order (`Order.custom.iriosUid`), so purchases can be attributed.
+- The customer's latest answer on their profile (`Profile.custom.iriosConsent`): yes when their consent is granted
+  while logged in, no when they withdraw it, and their answer at each order. Only the customers whose latest answer
+  is yes are shared.
+- Consent withdrawal and erasure: when the shopper withdraws consent, the storefront JS posts to `Irios-Revoke` before
+  it clears the IRIOS cookies, and the cartridge records the withdrawal of the browser (its IRIOS id, read from its own
+  cookie) and of the logged-in customer (hashed identifiers) as `IriosRevocation` custom objects, once per withdrawal.
+  The sync service reads them and IRIOS Media erases those shoppers.
+- The same email rule everywhere: an email is hashed only when it has an "@", in the browser uids as in the feed.
 
 ### Sync service feed
 
 - `/custom/irios-feed/v1`, a Custom API of SCAPI: the orders and the customers of the site **with the identifiers
   already hashed in the cartridge**, so no email, phone or name ever leaves Salesforce in clear. Its API client only
   needs the scopes `sfcc.catalogs`, `sfcc.products` and `c_irios_feed`.
+- Identifiers and address traits only with consent: an order placed without it carries the purchase alone.
+- Exact purchase amounts without taxes on every order (`subtotalNet`, `discountNet`, `shippingNet`, `taxTotal`) and on
+  every line (`taxRate`, line amounts with and without taxes, before and after product discounts, and the same per
+  unit), taken from B2C Commerce's own line-by-line tax calculation, so they are exact on sites with tax-included
+  prices and orders that mix tax rates.
+- `revocations`: the consent withdrawals, with the same `uids` as an order and the same paging as the customers, so
+  IRIOS Media erases those shoppers.
 
 ### Business Manager (`bm_irios`)
 
 - Merchant Tools → IRIOS Media: every setting of the integration in four pages (General, Sponsored Products, Display,
   Push Notifications), with the Sponsored Products positions and the Display placements as tables (add and remove
-  rows, dropdowns for format, device and position) and one field per theme selector, with no JSON to type. Values are
+  rows, dropdowns for format, device and position) and one field per theme selector, with no JSON to type. Each
+  Display position shows the name of its ad unit in IRIOS Media (`plp-top`, `pdp-main`…, with `-mobile` for the
+  mobile one) and, with the Tag empty, fills the Tag with it. Values are
   validated with the storefront's own rules and nothing is saved while one is invalid; enabling a block without what it
   needs (domain and store id, a position, a placement, the push ad unit) is not saved either.
+- Sensitive categories are chosen in a checkbox list of the site catalog (online and offline categories, in catalog
+  order), the same control as in the other IRIOS Media integrations. It stays folded to a one-line summary until you
+  open it; each branch opens on its own, the branches with a marked category start open, and a filter finds a category
+  by name or ID in large catalogs. Checking a category shows everything below it as included. Marked categories that
+  are no longer in the catalog are listed so you can remove them.
 - The installed version under every page title, and a notice when GitHub has a newer release, asked by the browser at
   most every 12 hours with nothing about the store (*General → Updates*, on by default).
 
 ### Tooling
 
-- Site metadata to import (`metadata/site_import`): the site preferences and the order and profile attributes.
+- Site metadata to import (`metadata/site_import`): the site preferences, the order and profile attributes and the
+  custom object type `IriosRevocation`.
 - `bin/upload.sh`: upload of the cartridges and the metadata to an instance (WebDAV).
 - End-to-end tests against an SFRA storefront (`e2e/run.sh`).
 - Release zip with the cartridges, the metadata and `bin/upload.sh` (`bin/package.sh`), published by GitHub Actions

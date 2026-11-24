@@ -35,7 +35,8 @@
         The tag names the placement (lowercase letters, numbers, - or _). The format is the one of the ad unit in IRIOS
         Media. The same spot can have one row per device (desktop from 768 px). Category: sidebar is desktop only (on
         phones the sidebar is the filter panel, hidden until opened). Manual only: the placement goes where the Page
-        Designer component or the include puts it.
+        Designer component or the include puts it. Each position shows the name of its ad unit in IRIOS Media (with
+        -mobile for the mobile one): with the Tag empty, choosing a position fills it with that name.
     </p>
     <table class="irios-table" data-irios-table="display">
         <thead>
@@ -64,7 +65,7 @@
                     <td>
                         <select name="displayPosition" aria-label="Position">
                             <isloop items="${pdict.positions}" var="option">
-                                <option value="${option.value}" <isif condition="${option.value === row.position}">selected</isif>>${option.label}</option>
+                                <option value="${option.value}" data-ad-unit="${option.adUnit}" <isif condition="${option.value === row.position}">selected</isif>>${option.text}</option>
                             </isloop>
                         </select>
                     </td>
@@ -89,7 +90,7 @@
                 <td><input type="text" name="displayAuth" aria-label="Auth" disabled/></td>
                 <td>
                     <select name="displayPosition" aria-label="Position" disabled>
-                        <isloop items="${pdict.positions}" var="option"><option value="${option.value}">${option.label}</option></isloop>
+                        <isloop items="${pdict.positions}" var="option"><option value="${option.value}" data-ad-unit="${option.adUnit}">${option.text}</option></isloop>
                     </select>
                 </td>
                 <td><button type="button" class="irios-remove" aria-label="Remove placement">Remove</button></td>

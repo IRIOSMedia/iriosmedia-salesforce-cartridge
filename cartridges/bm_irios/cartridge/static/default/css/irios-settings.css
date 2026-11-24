@@ -40,3 +40,25 @@
 .irios-selectors { margin-top: 24px; }
 .irios-selectors summary { cursor: pointer; font-weight: 600; font-size: 14px; }
 .irios-add + .irios-fields { margin-top: 18px; }
+.irios-tree { border: 1px solid #dddbda; border-radius: 4px; padding: 6px 10px; }
+.irios-tree-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.irios-tree-summary { color: #3e3e3c; }
+.irios-tree-toggle { cursor: pointer; padding: 3px 10px; white-space: nowrap; }
+.irios-tree-panel { margin-top: 8px; }
+.irios-settings .irios-tree-filter { display: flex !important; align-items: center; gap: 8px; margin: 0 0 6px; }
+.irios-tree-filter input { flex: 1; padding: 4px 6px; }
+.irios-tree-list { max-height: 360px; overflow: auto; margin: 0; padding: 0; }
+.irios-tree ul { list-style: none; margin: 0; padding: 0; }
+.irios-tree-list ul { padding-left: 20px; }
+.irios-tree [hidden] { display: none !important; }
+.irios-tree-row { display: flex; align-items: center; gap: 4px; padding: 1px 0; }
+.irios-settings .irios-tree-row label { display: inline-flex !important; align-items: center; gap: 6px; margin: 0; font-weight: normal; }
+.irios-tree-twist { width: 20px; height: 20px; padding: 0; border: none; background: none; cursor: pointer; font-size: 11px; }
+.irios-tree-twist::before { content: "\25B8"; }
+.irios-tree-twist[aria-expanded="true"]::before { content: "\25BE"; }
+.irios-tree-spacer { display: inline-block; width: 20px; }
+.irios-tree-id { color: #706e6b; font-size: 11px; }
+.irios-tree-tag { font-size: 11px; color: #706e6b; border: 1px solid #dddbda; border-radius: 3px; padding: 0 4px; }
+.irios-tree-included { color: #2e844a; border-color: #2e844a; }
+.irios-tree-plain li { margin: 2px 0; }
+.irios-settings .irios-field span.irios-label { display: block; font-weight: 600; margin: 0 0 4px; }

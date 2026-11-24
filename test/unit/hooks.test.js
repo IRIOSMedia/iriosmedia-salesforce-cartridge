@@ -30,7 +30,8 @@ var ALIASES = { 'Irios-ServiceWorker': 'irios-sw' };
  * Mounts the hooks and records what they render and log. `prefix` is what URLUtils puts before a route: '/' as with
  * a pipeline alias for every route, or the pipeline URL of a site without them.
  */
-function hooks(settings, prefix) {
+function hooks(settings, prefix, locales) {
+    var locale = locales || { request: 'es_ES', site: 'es_ES' };
     var rendered = [];
     var warnings = [];
     var base = prefix || '/';
@@ -55,12 +56,13 @@ function hooks(settings, prefix) {
             },
             staticURL: function (path) { return { toString: function () { return '/static' + path; } }; }
         },
+        'dw/system/Site': { getCurrent: function () { return { getDefaultLocale: function () { return locale.site; } }; } },
         '*/cartridge/scripts/irios/settings': { load: function () { return settings; } },
         '*/cartridge/scripts/irios/storefrontConfig': helpers.load('scripts/irios/storefrontConfig'),
         '*/cartridge/scripts/irios/selectors': helpers.load('scripts/irios/selectors'),
         '*/cartridge/scripts/irios/adInfo': { build: function (url) { return { title: 'About this ad', privacyUrl: url }; } }
     });
-    global.request = { locale: 'es_ES' };
+    global.request = { locale: locale.request };
     return { module: module, rendered: rendered, warnings: warnings };
 }
 
@@ -85,6 +87,18 @@ describe('template hooks', function () {
         expect(page.rendered[0].model.iriosGrid).to.equal('.x/stylescriptalert(1)/script');
     });
 
+    it('the fallback of the template reveals the results at the same 1.5 s as the storefront JS', function () {
+        var fs = require('fs');
+        var path = require('path');
+        var template = fs.readFileSync(helpers.cartridgePath('templates/default/irios/antiFlicker.isml'), 'utf8');
+        var js = fs.readFileSync(path.join(helpers.cartridgePath('static/default/js'), 'irios-ads.js'), 'utf8');
+
+        var fallback = Number(/setTimeout\([\s\S]*?,\s*(\d+)\)/.exec(template)[1]);
+        var reveal = Number(/REVEAL_MS\s*=\s*(\d+)/.exec(js)[1]);
+        expect(fallback).to.equal(1500);
+        expect(fallback).to.equal(reveal);
+    });
+
     it('without Sponsored Products nothing is hidden', function () {
         var page = hooks(Object.assign({}, SETTINGS, { sponsoredEnabled: false }));
         page.module.htmlHead({ irios: { pageType: 'SEARCH' } });
@@ -107,6 +121,7 @@ describe('template hooks', function () {
         expect(config.page).to.deep.equal({ pageType: 'SEARCH', searchQuery: 'bag' });
         expect(config.events).to.deep.equal([{ id: 'search', value: 'bag' }]);
         expect(config.urls.context).to.equal('/Irios-Context');
+        expect(config.urls.revoke).to.equal('/Irios-Revoke');
         expect(config.urls.cards).to.equal('/Irios-Cards');
         expect(config.selectors.grid).to.contain('.product-grid');
         expect(config.adInfo.title).to.equal('About this ad');
@@ -115,6 +130,21 @@ describe('template hooks', function () {
         expect(config.push).to.not.have.property('scope');
         expect(page.warnings).to.deep.equal([]);
         expect(config.language).to.equal('es-ES');
+    });
+
+    it('every auction gets a valid language: the request locale, else the site default, else none (no ads)', function () {
+        var cases = [
+            [{ request: 'en_GB', site: 'es_ES' }, 'en-GB'],
+            [{ request: 'default', site: 'es_ES' }, 'es-ES'],
+            [{ request: 'default', site: 'default' }, null],
+            [{ request: 'es_419', site: 'en_US' }, 'es'],
+            [{ request: undefined, site: 'fr_FR' }, 'fr-FR']
+        ];
+        cases.forEach(function (c) {
+            var page = hooks(SETTINGS, '/', c[0]);
+            page.module.afterFooter({});
+            expect(JSON.parse(page.rendered[0].model.iriosJson).language).to.equal(c[1], JSON.stringify(c[0]));
+        });
     });
 
     it('push: with the pipeline alias the service worker is a storefront URL whose directory holds the pages', function () {

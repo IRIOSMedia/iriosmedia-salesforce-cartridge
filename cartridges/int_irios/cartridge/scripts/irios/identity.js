@@ -76,6 +76,17 @@ function browserUid(cookie) {
 }
 
 /**
+ * The email as it is hashed: trimmed and lowercased. Text without an "@" after its first character is not an email
+ * and is never hashed, here or in the feed: it would become an identifier of nobody.
+ * @param {string} email - email as typed
+ * @returns {string|null} the email to hash, or null
+ */
+function cleanEmail(email) {
+    var clean = String(email || '').trim().toLowerCase();
+    return clean.indexOf('@') > 0 ? clean : null;
+}
+
+/**
  * @param {dw.customer.Customer} customer - current customer (req.currentCustomer.raw)
  * @param {Function} [hash] - sha256 hex (for tests)
  * @returns {Array} [{namespace, uid}]
@@ -90,7 +101,7 @@ function uids(customer, hash) {
     if (profile.customerNo) {
         result.push({ namespace: 'CRM', uid: String(profile.customerNo) });
     }
-    var email = String(profile.email || '').trim().toLowerCase();
+    var email = cleanEmail(profile.email);
     if (email) {
         result.push({ namespace: 'EMAIL_SHA_256', uid: digest(email) });
     }
@@ -116,11 +127,11 @@ function uids(customer, hash) {
  */
 function hashedUids(customerNo, email, phone, country, hash) {
     var digest = hash || sha256Hex;
-    var clean = String(email || '').trim().toLowerCase();
+    var clean = cleanEmail(email);
     var e = e164(phone, country);
     return {
         crm: customerNo ? String(customerNo) : null,
-        emailSha256: clean && clean.indexOf('@') > 0 ? digest(clean) : null,
+        emailSha256: clean ? digest(clean) : null,
         phoneSha256: e ? digest(e) : null
     };
 }
@@ -128,6 +139,7 @@ function hashedUids(customerNo, email, phone, country, hash) {
 module.exports = {
     uids: uids,
     hashedUids: hashedUids,
+    cleanEmail: cleanEmail,
     sha256Hex: sha256Hex,
     e164: e164,
     browserUid: browserUid,

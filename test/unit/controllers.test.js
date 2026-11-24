@@ -61,6 +61,15 @@ describe('controllers', function () {
         expect(run(routes.Show, { cgid: 'unknown' })).to.deep.equal({ pageType: '' });
     });
 
+    it('Search-Show: MERCHANDISING for a promotion or refinements alone; with nothing to tell, no type', function () {
+        var routes = controller('Search', true, { 'dw/catalog/CatalogMgr': { getCategory: function () { return null; } } });
+        var promotion = runAll(routes.Show, { pmid: 'summer-sale' });
+        expect(promotion.irios).to.deep.equal({ pageType: 'MERCHANDISING' });
+        expect(promotion.iriosEvents).to.deep.equal([]);
+        expect(run(routes.Show, { preferences: { brand: 'Bauer' } })).to.deep.equal({ pageType: 'MERCHANDISING' });
+        expect(run(routes.Show, { srule: 'top-sellers' })).to.equal(undefined);
+    });
+
     it('Product-Show: PRODUCT_DETAIL with its category; without one, no type', function () {
         var products = {
             p1: { onlineCategories: [sticks] },
@@ -198,6 +207,25 @@ describe('controllers: sensitive categories', function () {
             .to.deep.equal([{ id: 'add-to-cart', products: [{ id: 'p1', quantity: 1, price: 5 }] }]);
         // Checkout steps carry no products: they are sent
         expect(runAll(controller('Checkout', true, {}, privacy).Begin).iriosEvents).to.deep.equal([{ id: 'checkout-step', value: 'checkout' }]);
+    });
+
+    it('cart and checkout are never sensitive pages, even when every product in the basket is', function () {
+        var products = { p2: { ID: 'p2', categoryAssignments: [{ category: allergy }], priceModel: { price: { value: 7 } } } };
+        var stubs = {
+            'dw/catalog/ProductMgr': { getProduct: function (id) { return products[id] || null; } },
+            'dw/order/BasketMgr': {
+                getCurrentBasket: function () {
+                    return { productLineItems: [{ UUID: 'u2', productID: 'p2', quantityValue: 1, basePrice: { value: 7 } }] };
+                }
+            }
+        };
+        var cart = runAll(controller('Cart', true, stubs, privacy).Show);
+        expect(cart.irios).to.deep.equal({ pageType: 'CHECKOUT' });
+        // Nothing left once the sensitive product is out: no cart-view
+        expect(cart.iriosEvents).to.deep.equal([]);
+        var checkout = runAll(controller('Checkout', true, stubs, privacy).Begin);
+        expect(checkout.irios).to.deep.equal({ pageType: 'CHECKOUT' });
+        expect(checkout.iriosEvents).to.deep.equal([{ id: 'checkout-step', value: 'checkout' }]);
     });
 });
 

@@ -1,10 +1,10 @@
 <iscomment>
     IRIOS Media: the search results wait for the Sponsored Products, so an ad does not jump in after the shopper has
-    started reading. The storefront JS reveals them as soon as the ads are placed and, in any case, after 1.5 s; if
-    the JS does not load at all, the fallback below reveals them too.
+    started reading. The storefront JS reveals them as soon as the ads are placed and, in any case, after 1.5 s. The
+    fallback below reveals them after the same 1.5 s, so the results show on time even if the JS does not load at all.
 </iscomment>
 <style>
     html.irios-waiting ${pdict.iriosGrid} { visibility: hidden; }
 </style>
 <script>document.documentElement.className += ' irios-waiting';
-    setTimeout(function () { document.documentElement.classList.remove('irios-waiting'); }, 2500);</script>
+    setTimeout(function () { document.documentElement.classList.remove('irios-waiting'); }, 1500);</script>

@@ -21,6 +21,78 @@
                 <label class="irios-label" for="${field.key}">${field.label}</label>
                 <input type="number" id="${field.key}" name="${field.key}" value="${field.value}" placeholder="${field.placeholder}"
                     min="${field.kind === 'int' ? field.min : 1}" <isif condition="${field.kind === 'int'}">max="${field.max}"</isif>/>
+            <iselseif condition="${field.kind === 'categories' && field.tree}"/>
+                <span class="irios-label" id="${field.key}-label">${field.label}</span>
+                <div class="irios-tree" data-irios-tree>
+                    <div class="irios-tree-bar">
+                        <span class="irios-tree-summary" data-irios-tree-summary aria-live="polite">${field.tree.summary}</span>
+                        <button type="button" class="irios-tree-toggle" data-irios-tree-toggle aria-expanded="false"
+                            aria-controls="${field.key}-panel">Show categories</button>
+                    </div>
+                    <isif condition="${field.tree.missing.length > 0}">
+                        <div class="irios-notice irios-warning">
+                            <strong>Marked, but no longer in the site catalog.</strong>
+                            Uncheck them to remove them: the page cannot be saved while they are marked.
+                            <ul class="irios-tree-plain">
+                                <isloop items="${field.tree.missing}" var="category">
+                                    <li><label><input type="checkbox" name="${field.key}" value="${category.id}" data-path="${category.id}" checked/>
+                                        <code>${category.id}</code></label></li>
+                                </isloop>
+                            </ul>
+                        </div>
+                    </isif>
+                    <div class="irios-tree-panel" id="${field.key}-panel" data-irios-tree-panel hidden>
+                        <label class="irios-tree-filter">
+                            <span>Filter</span>
+                            <input type="search" data-irios-tree-filter placeholder="Category name or ID" autocomplete="off" spellcheck="false"/>
+                        </label>
+                        <p class="irios-field-help" data-irios-tree-nomatch hidden>No category matches.</p>
+                        <isif condition="${field.tree.truncated}">
+                            <p class="irios-field-help">The site catalog is too large to show in full: the list stops at
+                                ${field.tree.limits.nodes} categories or ${field.tree.limits.depth} levels. Mark a category
+                                higher up to cover the ones below it.</p>
+                        </isif>
+                        <isif condition="${field.tree.rows.length === 0}">
+                            <p class="irios-field-help">The site catalog has no categories.</p>
+                        </isif>
+                        <ul class="irios-tree-list" aria-labelledby="${field.key}-label">
+                            <isloop items="${field.tree.rows}" var="row">
+                                <li class="irios-tree-node" data-irios-node data-id="${row.id}" data-name="${row.name}">
+                                    <div class="irios-tree-row">
+                                        <isif condition="${row.hasChildren}">
+                                            <button type="button" class="irios-tree-twist" data-irios-twist aria-expanded="${row.expanded ? 'true' : 'false'}"
+                                                aria-controls="${field.key}-children-${row.index}" aria-label="Subcategories of ${row.name}"></button>
+                                        <iselse/>
+                                            <span class="irios-tree-spacer"></span>
+                                        </isif>
+                                        <label>
+                                            <input type="checkbox" name="${field.key}" value="${row.id}" data-path="${row.path}"
+                                                data-own="${row.own ? 'true' : 'false'}" <isif condition="${row.checked}">checked</isif> <isif condition="${row.included}">disabled</isif>/>
+                                            <span class="irios-tree-name">${row.name}</span>
+                                            <code class="irios-tree-id">${row.id}</code>
+                                            <isif condition="${!row.online}"><span class="irios-tree-tag">offline</span></isif>
+                                            <span class="irios-tree-tag irios-tree-included" data-irios-included <isif condition="${!row.included}">hidden</isif>>included</span>
+                                        </label>
+                                    </div>
+                                <isif condition="${row.hasChildren}">
+                                    <ul id="${field.key}-children-${row.index}" <isif condition="${!row.expanded}">hidden</isif>>
+                                <iselse/>
+                                    </li>
+                                </isif>
+                                <isloop items="${row.closers}" var="closer"></ul></li></isloop>
+                            </isloop>
+                        </ul>
+                    </div>
+                    <isif condition="${field.tree.extra.length > 0}">
+                        <p class="irios-field-help">Also marked (in the site catalog, outside the list of categories):</p>
+                        <ul class="irios-tree-plain">
+                            <isloop items="${field.tree.extra}" var="category">
+                                <li><label><input type="checkbox" name="${field.key}" value="${category.id}" data-path="${category.path}" checked/>
+                                    ${category.path} <code>${category.id}</code></label></li>
+                            </isloop>
+                        </ul>
+                    </isif>
+                </div>
             <iselseif condition="${field.kind === 'categories'}"/>
                 <label class="irios-label" for="${field.key}">${field.label}</label>
                 <textarea id="${field.key}" name="${field.key}" rows="5" placeholder="${field.placeholder}" spellcheck="false">${field.value}</textarea>

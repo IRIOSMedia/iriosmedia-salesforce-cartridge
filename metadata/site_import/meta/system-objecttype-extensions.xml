@@ -94,7 +94,7 @@
             </attribute-definition>
             <attribute-definition attribute-id="iriosKeepSingleResult">
                 <display-name xml:lang="x-default">Single-result search</display-name>
-                <description xml:lang="x-default">Show the results page (and its ads) instead of redirecting to the product when a search has one result.</description>
+                <description xml:lang="x-default">SFRA already shows the results page, with its ads, when a search has one result. This setting matches the other IRIOS Media integrations, whose platforms open the product instead; in SFRA it has no effect.</description>
                 <type>boolean</type>
                 <mandatory-flag>false</mandatory-flag>
                 <externally-managed-flag>false</externally-managed-flag>
@@ -218,7 +218,7 @@
         <custom-attribute-definitions>
             <attribute-definition attribute-id="iriosConsent">
                 <display-name xml:lang="x-default">IRIOS Media consent</display-name>
-                <description xml:lang="x-default">Whether the shopper had consented to IRIOS Media when they last placed an order. The sync service only reads the customers whose value is true, and never sees their email or phone in clear: the cartridge hashes them.</description>
+                <description xml:lang="x-default">The customer's latest answer to IRIOS Media: true when their consent is known as granted while logged in, false when they withdraw it, and what they answered when they last placed an order. The sync service only reads the customers whose value is true, and never sees their email or phone in clear: the cartridge hashes them.</description>
                 <type>boolean</type>
                 <mandatory-flag>false</mandatory-flag>
                 <externally-managed-flag>false</externally-managed-flag>

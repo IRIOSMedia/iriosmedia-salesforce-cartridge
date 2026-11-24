@@ -95,10 +95,34 @@ describe('bm_irios placements', function () {
     it('offers the positions, formats and devices with the names shared by every integration', function () {
         expect(placements.POSITIONS.map(function (p) { return p.value; })).to.deep.equal(core.DISPLAY_POSITIONS);
         expect(placements.POSITIONS.map(function (p) { return p.label; })).to.deep.equal([
-            'Manual only', 'Category: sidebar', 'Category: top', 'Category: in grid', 'Category: bottom', 'Product: description', 'Product: related'
+            'Manual only', 'Category: top', 'Category: in grid', 'Category: bottom', 'Category: sidebar',
+            'Product: description', 'Product: related'
         ]);
         expect(placements.FORMATS.map(function (f) { return f.value; })).to.deep.equal(Object.keys(core.DISPLAY_FORMATS));
         expect(placements.DEVICES.map(function (d) { return d.value; })).to.deep.equal(core.DISPLAY_DEVICES);
+    });
+
+    it('each automatic position shows the name of its ad unit in IRIOS Media, the same in every integration', function () {
+        expect(placements.POSITIONS.map(function (p) { return p.text; })).to.deep.equal([
+            'Manual only', 'Category: top (plp-top)',
+            'Category: in grid (plp-in-grid)', 'Category: bottom (plp-bottom)', 'Category: sidebar (plp-sidebar)',
+            'Product: description (pdp-main)', 'Product: related (pdp-secondary)'
+        ]);
+    });
+
+    it('the home page is placed by hand: its placements are saved as Manual only, one per device', function () {
+        var result = placements.validate({
+            sponsored: [],
+            display: [
+                { tag: 'home-main', format: 'image', device: 'desktop', id: '41', auth: 'a', position: '' },
+                { tag: 'home-main-mobile', format: 'image', device: 'mobile', id: '42', auth: 'b', position: 'home_main' }
+            ]
+        });
+        expect(result.errors).to.deep.equal([]);
+        expect(JSON.parse(result.displayJson).map(function (p) { return p.tag + ':' + p.position + ':' + p.device; })).to.deep.equal([
+            'home-main::desktop', 'home-main-mobile::mobile'
+        ]);
+        expect(placements.POSITIONS.some(function (p) { return p.value.indexOf('home_') === 0; })).to.equal(false);
     });
 });
 
@@ -218,6 +242,141 @@ describe('bm_irios sections', function () {
         });
     });
 
+    describe('General: sensitive categories tree', function () {
+        function collection(list) {
+            return { toArray: function () { return list.slice(); } };
+        }
+        function category(id, name, online, children) {
+            return { ID: id, displayName: name, online: online, getSubCategories: function () { return collection(children || []); } };
+        }
+        // Site catalog: root > Health (Allergy > Pollen, Diabetes), Beauty (offline) > Skin, Toys
+        var root = category('root', 'Root', true, [
+            category('health', 'Health', true, [
+                category('allergy', 'Allergy', true, [category('pollen', 'Pollen', true)]),
+                category('diabetes', null, true)
+            ]),
+            category('beauty', 'Beauty', false, [category('skin', 'Skin', true)]),
+            category('toys', 'Toys', true)
+        ]);
+        var paths = { health: 'Health', allergy: 'Health > Allergy', pollen: 'Health > Allergy > Pollen', diabetes: 'Health > diabetes',
+            beauty: 'Beauty', skin: 'Beauty > Skin', toys: 'Toys', root: 'Root' };
+        var catalog = {
+            tree: function () { return sections.catalogTree(root); },
+            categoryPath: function (id) { return paths[id] || null; }
+        };
+        function tree(value) {
+            return sections.categoryTree(value, catalog);
+        }
+        function row(t, id) {
+            return t.rows.filter(function (r) { return r.id === id; })[0];
+        }
+
+        it('reads every category below the root, online and offline, nested and in catalog order', function () {
+            var read = sections.catalogTree(root);
+            expect(read.truncated).to.equal(false);
+            expect(read.nodes.map(function (n) { return n.id; })).to.deep.equal(['health', 'beauty', 'toys']);
+            expect(read.nodes[0].children[0]).to.deep.equal({
+                id: 'allergy', name: 'Allergy', online: true, children: [{ id: 'pollen', name: 'Pollen', online: true, children: [] }]
+            });
+            expect(read.nodes[0].children[1].name, 'no display name: its ID').to.equal('diabetes');
+            expect(read.nodes[1].online).to.equal(false);
+        });
+
+        it('stops at a sane size and depth for very large catalogs, and says so', function () {
+            var bySize = sections.catalogTree(root, { depth: 12, nodes: 4 });
+            expect(bySize.truncated).to.equal(true);
+            expect(JSON.stringify(bySize.nodes).match(/"id"/g)).to.have.length(4);
+            var byDepth = sections.catalogTree(root, { depth: 1, nodes: 100 });
+            expect(byDepth.truncated).to.equal(true);
+            expect(byDepth.nodes.map(function (n) { return n.children.length; })).to.deep.equal([0, 0, 0]);
+            expect(sections.TREE_LIMITS).to.deep.equal({ depth: 12, nodes: 5000 });
+        });
+
+        it('flattens the tree in document order, with the lists each row opens and closes', function () {
+            var t = tree('');
+            expect(t.rows.map(function (r) { return r.id + ':' + r.depth + ':' + r.closers.length; })).to.deep.equal([
+                'health:0:0', 'allergy:1:0', 'pollen:2:1', 'diabetes:1:1', 'beauty:0:0', 'skin:1:1', 'toys:0:0'
+            ]);
+            expect(row(t, 'skin')).to.include({ path: 'Beauty > Skin', online: true, hasChildren: false });
+            expect(row(t, 'beauty')).to.include({ online: false, hasChildren: true, expanded: false });
+            expect(t.rows.map(function (r) { return r.index; })).to.deep.equal([0, 1, 2, 3, 4, 5, 6]);
+        });
+
+        it('nothing marked: everything unchecked and collapsed, and the summary says so', function () {
+            var t = tree('');
+            expect(t.rows.every(function (r) { return !r.checked && !r.included && !r.expanded; })).to.equal(true);
+            expect(t).to.include({ count: 0, summary: 'No sensitive categories', truncated: false });
+            expect(t.extra).to.deep.equal([]);
+            expect(t.missing).to.deep.equal([]);
+        });
+
+        it('a marked category is checked, everything below it included, and the branches that lead to it open', function () {
+            var t = tree('allergy\nskin');
+            expect(row(t, 'allergy')).to.include({ own: true, checked: true, included: false });
+            expect(row(t, 'pollen')).to.include({ own: false, checked: true, included: true });
+            expect(row(t, 'diabetes')).to.include({ checked: false, included: false });
+            expect(row(t, 'health').expanded, 'contains a marked category').to.equal(true);
+            expect(row(t, 'allergy').expanded, 'marked itself, nothing marked below').to.equal(false);
+            expect(row(t, 'beauty').expanded).to.equal(true);
+            expect(t.summary).to.equal('2 categories marked: Health > Allergy, Beauty > Skin');
+        });
+
+        it('a category marked below a marked one shows as included', function () {
+            var t = tree('health\npollen');
+            expect(row(t, 'pollen')).to.include({ own: true, included: true, checked: true });
+            expect(row(t, 'allergy').expanded).to.equal(true);
+        });
+
+        it('names three marked categories in the summary at most', function () {
+            expect(tree('toys').summary).to.equal('1 category marked: Toys');
+            expect(tree('toys\nskin\nhealth\nbeauty').summary).to.equal('4 categories marked: Toys, Beauty > Skin, Health…');
+        });
+
+        it('keeps marked IDs the list does not show: the catalog has them (extra) or no longer does (missing)', function () {
+            var t = tree('root\nold\nhealth');
+            expect(t.extra).to.deep.equal([{ id: 'root', path: 'Root' }]);
+            expect(t.missing).to.deep.equal([{ id: 'old' }]);
+            expect(t.count).to.equal(3);
+            expect(t.summary).to.equal('3 categories marked: Root, old, Health');
+            var small = sections.categoryTree('pollen', {
+                tree: function () { return sections.catalogTree(root, { depth: 1, nodes: 100 }); },
+                categoryPath: catalog.categoryPath
+            });
+            expect(small.truncated).to.equal(true);
+            expect(small.extra).to.deep.equal([{ id: 'pollen', path: 'Health > Allergy > Pollen' }]);
+        });
+
+        it('without a site catalog tree there is no tree, and the page shows the text box of IDs', function () {
+            expect(sections.categoryTree('health', { categoryPath: catalog.categoryPath })).to.equal(null);
+            expect(sections.categoryTree('health', null)).to.equal(null);
+            var field = sections.view('general', sections.fromPreferences('general', function () { return null; }), catalog)
+                .fields.filter(function (f) { return f.key === 'iriosSensitiveCategories'; })[0];
+            expect(field.tree.rows).to.have.length(7);
+        });
+
+        it('takes the checked categories, one value each, and saves them one per line; nothing checked clears it', function () {
+            var submitted = { iriosConsentMode: 'sfra', iriosSensitiveCategories: ['allergy', ' skin ', 'allergy'] };
+            function request(given) {
+                return sections.fromRequest('general', function (name) {
+                    return Array.isArray(given[name]) ? given[name][0] : given[name] || null;
+                }, function (name) {
+                    return given[name] === undefined ? [] : [].concat(given[name]);
+                });
+            }
+            var result = sections.validate('general', request(submitted), 0, catalog);
+            expect(result.errors).to.deep.equal([]);
+            expect(result.preferences.iriosSensitiveCategories).to.equal('allergy\nskin');
+            expect(core.build(result.preferences).sensitiveCategories).to.deep.equal(['allergy', 'skin']);
+
+            var none = sections.validate('general', request({ iriosConsentMode: 'sfra' }), 0, catalog);
+            expect(none.errors).to.deep.equal([]);
+            expect(none.preferences.iriosSensitiveCategories).to.equal(null);
+
+            var stale = sections.validate('general', request({ iriosConsentMode: 'sfra', iriosSensitiveCategories: ['health', 'old'] }), 0, catalog);
+            expect(stale.errors).to.deep.equal(['Sensitive categories: there is no category "old" in the site catalog']);
+        });
+    });
+
     it('Sponsored Products: enabling needs at least one valid position', function () {
         var values = { iriosSponsoredEnabled: 'true', iriosSponsoredLabel: ' Ad ', iriosKeepSingleResult: 'true' };
         expect(sections.validate('sponsored', form('sponsored', values), 0).errors)
@@ -282,8 +441,13 @@ describe('bm_irios sections', function () {
 
 describe('bm_irios IriosMedia controller', function () {
     var root = { ID: 'root', root: true };
-    var health = { ID: 'health', displayName: 'Health', parent: root };
-    var categories = { health: health, allergy: { ID: 'allergy', displayName: 'Allergy', parent: health }, root: root };
+    var health = { ID: 'health', displayName: 'Health', parent: root, online: true };
+    var allergy = { ID: 'allergy', displayName: 'Allergy', parent: health, online: true, getSubCategories: function () { return collection([]); } };
+    health.getSubCategories = function () { return collection([allergy]); };
+    root.getSubCategories = function () { return collection([health]); };
+    var categories = { health: health, allergy: allergy, root: root };
+    var siteCatalog;
+    var logged;
     var prefs;
     var rendered;
     var redirected;
@@ -325,8 +489,11 @@ describe('bm_irios IriosMedia controller', function () {
             },
             'dw/web/URLUtils': { url: function (action, k, v) { return { toString: function () { return '/' + action + (k ? '?' + k + '=' + v : ''); } }; } },
             'dw/web/CSRFProtection': { validateRequest: function () { return csrfValid; } },
-            'dw/system/Logger': { getLogger: function () { return { info: function () {} }; } },
-            'dw/catalog/CatalogMgr': { getCategory: function (id) { return categories[id] || null; } },
+            'dw/system/Logger': { getLogger: function () { return { info: function () {}, error: function (m, e) { logged = e; } }; } },
+            'dw/catalog/CatalogMgr': {
+                getCategory: function (id) { return categories[id] || null; },
+                getSiteCatalog: function () { return siteCatalog(); }
+            },
             '*/cartridge/scripts/irios/sections': sections,
             '*/cartridge/scripts/irios/placements': placements,
             '*/cartridge/scripts/irios/version': helpers.loadBm('scripts/irios/version')
@@ -346,6 +513,8 @@ describe('bm_irios IriosMedia controller', function () {
         transactions = 0;
         csrfValid = true;
         params = {};
+        siteCatalog = function () { return { getRoot: function () { return root; } }; };
+        logged = null;
         global.request = {
             httpParameterMap: {
                 get: function (name) {
@@ -437,6 +606,36 @@ describe('bm_irios IriosMedia controller', function () {
         c.SaveGeneral();
         expect(redirected).to.equal('/IriosMedia-General?saved=1');
         expect(prefs).to.include({ iriosSensitiveCategories: 'health', iriosSensitiveSearch: true });
+    });
+
+    it('General shows the sensitive categories as a tree of the site catalog and saves the checked ones', function () {
+        prefs.iriosSensitiveCategories = 'health';
+        var c = controller();
+        c.General();
+        var field = rendered.model.fields.filter(function (f) { return f.key === 'iriosSensitiveCategories'; })[0];
+        expect(field.tree.rows.map(function (r) { return [r.id, r.checked, r.included]; }))
+            .to.deep.equal([['health', true, false], ['allergy', true, true]]);
+        expect(field.tree.summary).to.equal('1 category marked: Health');
+
+        params = { iriosConsentMode: ['sfra'], iriosSensitiveCategories: ['allergy', 'health'] };
+        c.SaveGeneral();
+        expect(redirected).to.equal('/IriosMedia-General?saved=1');
+        expect(prefs.iriosSensitiveCategories).to.equal('allergy\nhealth');
+
+        params = { iriosConsentMode: ['sfra'] };
+        c.SaveGeneral();
+        expect(prefs.iriosSensitiveCategories, 'nothing checked').to.equal(null);
+    });
+
+    it('General falls back to the text box of IDs when the site catalog cannot be read', function () {
+        siteCatalog = function () { return null; };
+        var c = controller();
+        c.General();
+        expect(rendered.model.fields.filter(function (f) { return f.key === 'iriosSensitiveCategories'; })[0].tree).to.equal(null);
+        siteCatalog = function () { throw new Error('no catalog'); };
+        c.General();
+        expect(rendered.model.fields.filter(function (f) { return f.key === 'iriosSensitiveCategories'; })[0].tree).to.equal(null);
+        expect(logged).to.equal('no catalog');
     });
 
     it('Display saves its fields, its table and the selectors together', function () {

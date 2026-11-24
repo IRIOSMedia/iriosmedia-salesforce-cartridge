@@ -22,6 +22,12 @@ function fakeScripts({ sent, auctions, ads, tracked, rendered }) {
     }
     if (node.tagName === "SCRIPT" && /irios-loader\.js$/.test(node.src)) {
       window.IriosLoader = function (request) {
+        // Like irios-loader.js: an auction with a banner, video or product ad unit needs a valid language
+        const pushOnly = (request.adUnits || []).every((u) => u.type === "push");
+        if (!pushOnly && (typeof request.language !== "string" || !/^[a-z]{2,3}(-[A-Z]{2,3})?$/.test(request.language))) {
+          auctions.rejected = (auctions.rejected || 0) + 1;
+          throw new TypeError("language is mandatory unless all adUnits are push");
+        }
         auctions.push(request);
         this.getAds = (adUnit) =>
           Promise.resolve((ads(request) || []).filter((ad) => Number(ad.adUnitId) === Number(adUnit)));
@@ -98,8 +104,11 @@ export function storefront({
   const rendered = [];
   fakeScripts({ sent, auctions, ads, tracked, rendered });
   const requests = [];
-  window.fetch = vi.fn((url) => {
+  // Every fetch with its options and the cookies the page had when it was made
+  const calls = [];
+  window.fetch = vi.fn((url, options) => {
     requests.push(url);
+    calls.push({ url, options: options || {}, cookies: document.cookie });
     if (cards && String(url).indexOf("/Irios-Cards") === 0) {
       const ids = new URL(String(url), "https://store.test").searchParams.get("ids").split(",");
       return Promise.resolve({ ok: true, text: () => Promise.resolve(cards(ids)) });
@@ -116,6 +125,7 @@ export function storefront({
     storeId: 42,
     consentMode: "sfra",
     consentCookie: "irios_consent",
+    language: "es-ES",
     page: { pageType: "" },
     urls: { context: "/Irios-Context", cards: "/Irios-Cards" },
     ...config,
@@ -125,6 +135,7 @@ export function storefront({
   scripts.forEach((name) => window.eval(source("irios-" + name + ".js")));
   return {
     requests,
+    calls,
     sent,
     auctions,
     tracked,
