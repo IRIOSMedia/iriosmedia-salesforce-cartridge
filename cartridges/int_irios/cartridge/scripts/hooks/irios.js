@@ -4,7 +4,9 @@
  * SFRA template hooks of IRIOS Media. Without the integration configured they print nothing, and the storefront is
  * exactly as it is without the cartridge.
  *
- * - app.template.htmlHead: the anti-flicker of the search results (they wait for the ads, never more than a moment).
+ * - app.template.htmlHead: the preconnect to the IRIOS script domain and the early request for the visitor's
+ *   consent and uids (irios/head), and the anti-flicker of the search results (they wait for the ads, never more
+ *   than a moment).
  * - app.template.afterFooter: the configuration (site settings and page context, no visitor data) and the
  *   storefront JS.
  */
@@ -18,15 +20,23 @@ var PRIVACY_PAGE = 'privacy-policy';
 var SCRIPTS = ['irios.js', 'irios-ad-info.js', 'irios-ads.js', 'irios-display.js', 'irios-push.js'];
 
 /**
- * Hides the results of a search until the ads arrive, so a sponsored product does not jump in after the shopper has
+ * The <head> of every page: the preconnect and the early request for the visitor's context (irios/head). On a search,
+ * it also hides the results until the ads arrive, so a sponsored product does not jump in after the shopper has
  * started reading. The storefront JS always reveals them, and at most after 1.5 s.
  *
  * @param {Object} pdict - view data of the page
  */
 function htmlHead(pdict) {
     var settings = require('*/cartridge/scripts/irios/settings').load();
+    if (!settings.configured) {
+        return;
+    }
+    require('dw/template/ISML').renderTemplate('irios/head', {
+        iriosOrigin: 'https://' + settings.jsDomain,
+        iriosContextUrl: require('dw/web/URLUtils').url('Irios-Context').toString()
+    });
     var page = pdict && pdict.irios;
-    if (!settings.configured || !settings.sponsoredEnabled || !page || page.pageType !== 'SEARCH') {
+    if (!settings.sponsoredEnabled || !page || page.pageType !== 'SEARCH') {
         return;
     }
     var selectors = require('*/cartridge/scripts/irios/selectors').build(settings.selectorsRaw);

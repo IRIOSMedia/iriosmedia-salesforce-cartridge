@@ -332,7 +332,33 @@
 		}, 10000 );
 	}
 
+	/**
+	 * Whether this page will run a Display auction (an automatic position of its type, or a slot placed by hand with a
+	 * placement for this device), without placing anything: then irios-loader.js is fetched at once, while consent is
+	 * being read, instead of after it.
+	 *
+	 * @returns {boolean} whether there will be banners to request
+	 */
+	function pageHasDisplay() {
+		var placements = byTag();
+		var pageType = ( cfg.page || {} ).pageType;
+		return ( cfg.display || [] ).some( function ( placement ) {
+			return !! placement.position && forThisDevice( placement.device ) && onThisPage( placement.position, pageType );
+		} ) || Array.prototype.some.call( document.querySelectorAll( '.irios-banner[data-tag]:not([data-ad-unit])' ), function ( slot ) {
+			var placement = placements[ ( slot.getAttribute( 'data-tag' ) || '' ).toLowerCase() ];
+			return !! placement && forThisDevice( placement.device );
+		} );
+	}
+
 	function start() {
+		try {
+			if ( pageHasDisplay() ) {
+				// irios-loader.js is large: fetched now, at the same time as the consent; the auction still waits for it
+				loadLoader().catch( function () {} );
+			}
+		} catch ( e ) {
+			// never break the storefront
+		}
 		if ( ( cfg.display || [] ).length ) {
 			// Once consent (and with it the uids) is known: before that the auction would always go without them
 			sfcc.onReady( renderBanners );
@@ -349,6 +375,7 @@
 		renderBanners: renderBanners,
 		bannerPage: bannerPage,
 		forThisDevice: forThisDevice,
+		pageHasDisplay: pageHasDisplay,
 		target: target,
 		slots: slots
 	};

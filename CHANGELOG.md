@@ -51,6 +51,11 @@ SFRA 8.
   cookie) and of the logged-in customer (hashed identifiers) as `IriosRevocation` custom objects, once per withdrawal.
   The sync service reads them and IRIOS Media erases those shoppers.
 - The same email rule everywhere: an email is hashed only when it has an "@", in the browser uids as in the feed.
+- Ads show sooner: every page opens the connection to the IRIOS script domain in the `<head>` (preconnect) and asks
+  `Irios-Context` for the visitor's consent and uids from there, as soon as the page starts loading, instead of when
+  the storefront JS runs at the end of the page; the JS uses that answer. On a page with ads (an automatic position of
+  its type or a slot placed by hand, for this device, or a search with Sponsored Products) `irios-loader.js` is
+  fetched while the consent is being read instead of after it. The auctions still wait for the consent.
 
 ### Sync service feed
 

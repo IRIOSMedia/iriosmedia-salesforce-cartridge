@@ -66,16 +66,30 @@ function hooks(settings, prefix, locales) {
     return { module: module, rendered: rendered, warnings: warnings };
 }
 
+/** What the <head> hook rendered with a given template, or undefined. */
+function inHead(page, template) {
+    return page.rendered.filter(function (r) { return r.template === template; })[0];
+}
+
 describe('template hooks', function () {
+    it('every page preconnects to the IRIOS script domain and asks for the context from the <head>', function () {
+        var page = hooks(SETTINGS);
+        page.module.htmlHead({ irios: { pageType: 'CATEGORY', category: ['Bags'] } });
+
+        expect(page.rendered[0]).to.deep.equal({
+            template: 'irios/head',
+            model: { iriosOrigin: 'https://shop.irios.test', iriosContextUrl: '/Irios-Context' }
+        });
+    });
+
     it('the search results wait for the ads, and only there', function () {
         var search = hooks(SETTINGS);
         search.module.htmlHead({ irios: { pageType: 'SEARCH', searchQuery: 'bag' } });
-        expect(search.rendered[0].template).to.equal('irios/antiFlicker');
-        expect(search.rendered[0].model.iriosGrid).to.contain('.product-grid');
+        expect(inHead(search, 'irios/antiFlicker').model.iriosGrid).to.contain('.product-grid');
 
         var category = hooks(SETTINGS);
         category.module.htmlHead({ irios: { pageType: 'CATEGORY', category: ['Bags'] } });
-        expect(category.rendered).to.have.length(0);
+        expect(inHead(category, 'irios/antiFlicker')).to.equal(undefined);
     });
 
     it('a selector from Business Manager cannot close the <style> it goes into', function () {
@@ -84,7 +98,7 @@ describe('template hooks', function () {
 
         page.module.htmlHead({ irios: { pageType: 'SEARCH' } });
 
-        expect(page.rendered[0].model.iriosGrid).to.equal('.x/stylescriptalert(1)/script');
+        expect(inHead(page, 'irios/antiFlicker').model.iriosGrid).to.equal('.x/stylescriptalert(1)/script');
     });
 
     it('the fallback of the template reveals the results at the same 1.5 s as the storefront JS', function () {
@@ -102,7 +116,7 @@ describe('template hooks', function () {
     it('without Sponsored Products nothing is hidden', function () {
         var page = hooks(Object.assign({}, SETTINGS, { sponsoredEnabled: false }));
         page.module.htmlHead({ irios: { pageType: 'SEARCH' } });
-        expect(page.rendered).to.have.length(0);
+        expect(inHead(page, 'irios/antiFlicker')).to.equal(undefined);
     });
 
     it('at the end of the page: the configuration and every storefront file', function () {

@@ -78,6 +78,7 @@ export function storefront({
   scripts = [],
   ads = () => [],
   cards = null,
+  before = null,
 }) {
   observers.splice(0).forEach((observer) => observer.disconnect());
   document.head.innerHTML = "";
@@ -93,6 +94,7 @@ export function storefront({
   // check that their loader is there, and here it is not any more
   delete window.__iriosSfccBanners;
   delete window.__iriosSfccPush;
+  delete window.__iriosSfccContext;
   // With a global window (jsdom) the jquery module is jQuery itself; otherwise, a factory
   const $ = jQueryFactory.fn ? jQueryFactory : jQueryFactory(window);
   $(document).off(); // handlers of the previous test's page
@@ -131,6 +133,8 @@ export function storefront({
     ...config,
   });
   document.body.appendChild(node);
+  // What the page did before the storefront JS ran (e.g. the <head> of templates/irios/head.isml)
+  if (before) before(window);
   window.eval(source("irios.js"));
   scripts.forEach((name) => window.eval(source("irios-" + name + ".js")));
   return {

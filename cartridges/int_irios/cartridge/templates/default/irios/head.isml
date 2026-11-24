@@ -1,0 +1,13 @@
+<iscomment>
+    IRIOS Media, in the <head> of every page: a preconnect to the IRIOS script domain, so the connection is open when
+    the scripts and the ads are requested, and the request for the visitor's consent and uids (Irios-Context) started
+    right away instead of when the storefront JS runs at the end of the page; the JS uses that answer. Nothing about
+    the visitor is printed: the page may be cached.
+</iscomment>
+<link rel="preconnect" href="${pdict.iriosOrigin}" />
+<script data-context="${pdict.iriosContextUrl}">(function (w, d) {
+    var s = d.currentScript, u = s && s.getAttribute('data-context');
+    if (!u || !w.fetch) { return; }
+    w.__iriosSfccContext = w.fetch(u, { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+        .then(function (r) { return r.ok ? r.json() : null; })['catch'](function () { return null; });
+}(window, document));</script>

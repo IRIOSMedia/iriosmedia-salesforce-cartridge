@@ -358,6 +358,10 @@
 	// ---- Start ----------------------------------------------------------------------------------------------------
 
 	function start() {
+		if ( ( cfg.page && cfg.page.pageType ) === 'SEARCH' && cfg.sponsored && cfg.page.searchQuery ) {
+			// irios-loader.js is large: fetched now, at the same time as the consent; the auction still waits for it
+			loadLoader().catch( function () {} );
+		}
 		if ( ( cfg.page && cfg.page.pageType ) === 'SEARCH' ) {
 			// Once consent (and with it the uids) is known: before that the auction would always go without them.
 			// The results stay hidden meanwhile, under the same anti-flicker limit

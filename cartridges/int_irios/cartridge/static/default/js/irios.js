@@ -50,11 +50,23 @@
 	var SESSION_KEY = 'irios_session_id';
 	var DEDUP_MS = 2000;
 	var state = { consent: false, uids: [], ready: false, trackerReady: false, queue: [], recent: {}, lastVariant: null };
+	// The request for the context the <head> already started (templates/irios/head.isml), used by the first answer only
+	var earlyContext = window.__iriosSfccContext && typeof window.__iriosSfccContext.then === 'function' ? window.__iriosSfccContext : null;
 	var readyCallbacks = [];
 
 	// ---- Context (consent and uids) ------------------------------------------------------------------------------
 
 	function fetchContext() {
+		// The first answer: the request the <head> already started, if there is one; a failed one is asked again
+		var early = earlyContext;
+		earlyContext = null;
+		if ( early ) {
+			return early.then( function ( context ) {
+				return context || fetchContext();
+			}, function () {
+				return fetchContext();
+			} );
+		}
 		if ( ! window.fetch || ! cfg.urls || ! cfg.urls.context ) {
 			return Promise.resolve( { consent: cfg.consentMode === 'always', uids: [] } );
 		}
