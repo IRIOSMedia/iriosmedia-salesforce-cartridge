@@ -31,6 +31,14 @@ This lets IRIOS Media attribute the purchase to the ads the shopper saw. When a 
 cartridge records it, and IRIOS Media erases what it holds about that shopper; see
 [When the shopper withdraws consent](#when-the-shopper-withdraws-consent).
 
+**Stock changes from sales arrive within seconds.** When an order is placed, the cartridge tells the sync service which
+products it took stock from (only their ids), so a product that runs out stops being advertised right away instead of
+at the next periodic read. There is nothing to configure: the notice goes to
+`https://<IRIOS Media domain>/v1/webhooks/salesforce/<Store ID>`, signed with a secret the cartridge generates the first
+time and keeps in the hidden site preference `iriosSyncSecret`. The sync service reads that secret from the feed
+(`GET …/sync`) with the API client you already gave it. The notice has a 2-second timeout and never stops an order:
+if it fails, the periodic read still catches the change.
+
 ## Setup checklist
 
 This is the full list of steps, in order. Follow it on each instance: sandbox, staging and production. Each step
@@ -449,9 +457,13 @@ data must not be reachable from the storefront at all.
 GET /custom/irios-feed/v1/organizations/{organizationId}/orders?siteId=…&c_updatedSince=…&c_cursor=…&c_limit=…
 GET /custom/irios-feed/v1/organizations/{organizationId}/customers?siteId=…&c_updatedSince=…
 GET /custom/irios-feed/v1/organizations/{organizationId}/revocations?siteId=…&c_updatedSince=…&c_cursor=…&c_limit=…
+GET /custom/irios-feed/v1/organizations/{organizationId}/sync?siteId=…
 ```
 
-All three take the same parameters: `c_updatedSince` (ISO 8601; everything when it is not given), `c_limit` (1 to
+`/sync` answers `{"webhookUrl": "…", "webhookSecret": "…"}`: where the cartridge sends its stock notices and the
+secret it signs them with (both `null` when IRIOS Media is not set up on the site).
+
+The first three take the same parameters: `c_updatedSince` (ISO 8601; everything when it is not given), `c_limit` (1 to
 500, 100 by default) and `c_cursor` (the `nextCursor` of the previous page). Each answers
 `{"data": […], "nextCursor": "…" | null}`.
 

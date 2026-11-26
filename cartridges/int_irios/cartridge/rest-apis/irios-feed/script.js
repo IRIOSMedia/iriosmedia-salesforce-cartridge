@@ -168,4 +168,19 @@ exports.getIriosRevocations = function () {
 };
 exports.getIriosRevocations.public = true;
 
+/**
+ * Where the cartridge sends its stock notices and the secret it signs them with (scripts/irios/stockNotice.js), for
+ * the sync service to check them. Nulls when IRIOS Media is not set up on the site.
+ */
+exports.getIriosSync = function () {
+    try {
+        var settings = require('*/cartridge/scripts/irios/settings');
+        var stockNotice = require('*/cartridge/scripts/irios/stockNotice');
+        RESTResponseMgr.createSuccess(stockNotice.sync(settings.load())).render();
+    } catch (e) {
+        failed('sync', e);
+    }
+};
+exports.getIriosSync.public = true;
+
 exports.ERROR_TYPE = ERROR_TYPE;

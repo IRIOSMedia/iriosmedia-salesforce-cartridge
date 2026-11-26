@@ -10,7 +10,7 @@ info:
   title: IRIOS Media feed
   description: >-
     Orders, customers and consent withdrawals of a site for the IRIOS Media sync service, with the identifiers
-    (customer number, email and phone) already hashed in Salesforce.
+    (customer number, email and phone) already hashed in Salesforce, and how its stock notices are checked.
 components:
   securitySchemes:
     AmOAuth2:
@@ -268,6 +268,18 @@ components:
           description: When the consent was withdrawn (ISO 8601, UTC).
         uids:
           $ref: '#/components/schemas/Uids'
+    Sync:
+      type: object
+      description: >-
+        Where the cartridge sends its stock notices and the secret it signs them with (X-Irios-Signature, HMAC-SHA256
+        of the body in base64). Both null when IRIOS Media is not set up on the site.
+      properties:
+        webhookUrl:
+          type: string
+          nullable: true
+        webhookSecret:
+          type: string
+          nullable: true
     Error:
       type: object
       properties:
@@ -376,6 +388,25 @@ paths:
                   nextCursor:
                     type: string
                     nullable: true
+        "500":
+          description: The feed could not be read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+  /sync:
+    get:
+      summary: Where the stock notices go and the secret they are signed with
+      operationId: getIriosSync
+      parameters:
+        - $ref: '#/components/parameters/siteId'
+      responses:
+        "200":
+          description: The stock notices of the site
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Sync'
         "500":
           description: The feed could not be read
           content:

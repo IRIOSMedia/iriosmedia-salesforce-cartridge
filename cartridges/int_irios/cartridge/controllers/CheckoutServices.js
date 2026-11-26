@@ -4,6 +4,8 @@
  * The purchase is not sent by the cartridge: the IRIOS Media sync service reads the orders with the Salesforce API and
  * sends each one once. Here, when the order has been placed, the IRIOS browser id (irs1P cookie) is kept on it
  * (Order.custom.iriosUid), only with consent, so that the purchase can be attributed; iriosConsent records the answer.
+ * Then the sync service is told which products' stock the order took (stockNotice), with or without consent: it is
+ * catalog data, not the shopper's.
  */
 
 var server = require('server');
@@ -36,6 +38,7 @@ server.append('PlaceOrder', function (req, res, next) {
                     profile.custom.iriosConsent = granted;
                 }
             });
+            require('*/cartridge/scripts/irios/stockNotice').send(config, order);
         }
     } catch (e) {
         // Never break the checkout: the order is placed either way

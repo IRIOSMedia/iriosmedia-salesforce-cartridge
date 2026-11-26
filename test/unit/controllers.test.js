@@ -230,8 +230,11 @@ describe('controllers: sensitive categories', function () {
 });
 
 describe('controllers: order', function () {
+    var notices;
+
     function placeOrder(options) {
         var order = { custom: {} };
+        notices = [];
         var server = helpers.fakeServer();
         helpers.load('controllers/CheckoutServices', {
             server: server,
@@ -241,6 +244,7 @@ describe('controllers: order', function () {
             }),
             '*/cartridge/scripts/irios/cookies': helpers.load('scripts/irios/cookies'),
             '*/cartridge/scripts/irios/identity': helpers.load('scripts/irios/identity'),
+            '*/cartridge/scripts/irios/stockNotice': { send: function (config, o) { notices.push(o); return true; } },
             'dw/order/OrderMgr': { getOrder: function () { return order; } },
             'dw/system/Transaction': { wrap: function (fn) { fn(); } },
             'dw/system/Logger': { getLogger: function () { return { error: function () {} }; } }
@@ -268,5 +272,13 @@ describe('controllers: order', function () {
 
     it('a failed order is not touched', function () {
         expect(placeOrder({ consent: true, cookie: 'fc:x', viewData: { error: true } })).to.deep.equal({});
+        expect(notices).to.have.length(0);
+    });
+
+    it('tells the sync service about the stock the order took, with or without consent', function () {
+        placeOrder({ consent: true, cookie: 'fc:0f8fad5b-d9cb-469f-a165-70867728950e' });
+        expect(notices).to.have.length(1);
+        placeOrder({ consent: false, cookie: 'fc:0f8fad5b-d9cb-469f-a165-70867728950e' });
+        expect(notices).to.have.length(1); // stock is catalog data, not the shopper's
     });
 });

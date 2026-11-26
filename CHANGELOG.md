@@ -59,6 +59,12 @@ SFRA 8.
 
 ### Sync service feed
 
+- **Stock notices.** When an order is placed, the cartridge tells the sync service which products it took stock from
+  (`POST https://<IRIOS Media domain>/v1/webhooks/salesforce/<Store ID>`), so a product that runs out stops being
+  advertised within seconds. Nothing to configure: the notice is signed with a secret the cartridge generates (hidden
+  site preference `iriosSyncSecret`), which the sync service reads with `GET …/sync` of the feed. A 2-second timeout,
+  and a failure never stops the order.
+
 - `/custom/irios-feed/v1`, a Custom API of SCAPI: the orders and the customers of the site **with the identifiers
   already hashed in the cartridge**, so no email, phone or name ever leaves Salesforce in clear. Its API client only
   needs the scopes `sfcc.catalogs`, `sfcc.products` and `c_irios_feed`.
