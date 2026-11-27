@@ -7,15 +7,17 @@
  * again with its API client.
  *
  * Nothing to configure. The notice is signed (X-Irios-Signature, HMAC-SHA256 of the body in base64) with a secret the
- * cartridge generates the first time and keeps in the site preference iriosSyncSecret. The sync service reads that
- * secret through the IRIOS Media feed (GET .../sync), with the API client it already uses, so it is never copied by
- * hand.
+ * cartridge generates the first time and keeps in the custom object IriosSyncSecret. Not in a site preference: the
+ * storefront cannot write those (quota object.SitePreferencesPO.readonly, which no try/catch stops and which fails the
+ * whole request). The sync service reads that secret through the IRIOS Media feed (GET .../sync), with the API client
+ * it already uses, so it is never copied by hand.
  *
  * It never breaks the checkout: a short timeout, and any failure is only logged (the periodic read still catches the
  * change).
  */
 
-var SECRET_PREFERENCE = 'iriosSyncSecret';
+var SECRET_TYPE = 'IriosSyncSecret';
+var SECRET_ID = 'stock-notices';
 var TIMEOUT_MS = 2000;
 var MAX_PRODUCTS = 100;
 
@@ -27,20 +29,38 @@ function url(config) {
     return config && config.configured ? 'https://' + config.jsDomain + '/v1/webhooks/salesforce/' + config.storeId : '';
 }
 
-/** The secret the notices are signed with; generated and kept in the site preference the first time. */
+/** The secret kept in the custom object, or '' when there is none yet. */
+function storedSecret(CustomObjectMgr) {
+    var object = CustomObjectMgr.getCustomObject(SECRET_TYPE, SECRET_ID);
+    var value = object ? object.custom.value : null;
+    return value && String(value).length >= 32 ? String(value) : '';
+}
+
+/** The secret the notices are signed with; generated and kept in the custom object the first time. */
 function secret() {
-    var site = require('dw/system/Site').getCurrent();
-    var value = site.getCustomPreferenceValue(SECRET_PREFERENCE);
-    if (value && String(value).length >= 32) {
-        return String(value);
+    var CustomObjectMgr = require('dw/object/CustomObjectMgr');
+    var stored = storedSecret(CustomObjectMgr);
+    if (stored) {
+        return stored;
     }
     var Encoding = require('dw/crypto/Encoding');
     var SecureRandom = require('dw/crypto/SecureRandom');
     var generated = Encoding.toHex(new SecureRandom().nextBytes(24));
-    require('dw/system/Transaction').wrap(function () {
-        site.setCustomPreferenceValue(SECRET_PREFERENCE, generated);
-    });
-    return generated;
+    try {
+        require('dw/system/Transaction').wrap(function () {
+            var object = CustomObjectMgr.getCustomObject(SECRET_TYPE, SECRET_ID)
+                || CustomObjectMgr.createCustomObject(SECRET_TYPE, SECRET_ID);
+            object.custom.value = generated;
+        });
+        return generated;
+    } catch (e) {
+        // Another request created it at the same moment: theirs is the one kept
+        stored = storedSecret(CustomObjectMgr);
+        if (stored) {
+            return stored;
+        }
+        throw e;
+    }
 }
 
 /** HMAC-SHA256 of the body with the secret, in base64. */
@@ -113,7 +133,8 @@ function sync(config) {
 }
 
 module.exports = {
-    SECRET_PREFERENCE: SECRET_PREFERENCE,
+    SECRET_TYPE: SECRET_TYPE,
+    SECRET_ID: SECRET_ID,
     url: url,
     secret: secret,
     signature: signature,

@@ -35,7 +35,7 @@ cartridge records it, and IRIOS Media erases what it holds about that shopper; s
 products it took stock from (only their ids), so a product that runs out stops being advertised right away instead of
 at the next periodic read. There is nothing to configure: the notice goes to
 `https://<IRIOS Media domain>/v1/webhooks/salesforce/<Store ID>`, signed with a secret the cartridge generates the first
-time and keeps in the hidden site preference `iriosSyncSecret`. The sync service reads that secret from the feed
+time and keeps in the custom object `IriosSyncSecret`. The sync service reads that secret from the feed
 (`GET …/sync`) with the API client you already gave it. The notice has a 2-second timeout and never stops an order:
 if it fails, the periodic read still catches the change.
 

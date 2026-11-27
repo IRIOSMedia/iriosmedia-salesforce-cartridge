@@ -12,12 +12,15 @@ var helpers = require('./helpers');
 
 var CONFIG = { configured: true, jsDomain: 'shop.iriosmedia.online', storeId: 42 };
 
-/** dw.* doubles: one site preference store, the HTTP calls made, and crypto done with Node's. */
+/**
+ * dw.* doubles: the custom objects, the HTTP calls made, and crypto done with Node's. Writing a site preference throws,
+ * as B2C Commerce does in the storefront (quota object.SitePreferencesPO.readonly).
+ */
 function world(options) {
     var opts = options || {};
-    var prefs = {};
+    var objects = {};
     if (opts.secret) {
-        prefs.iriosSyncSecret = opts.secret;
+        objects['IriosSyncSecret/stock-notices'] = { custom: { value: opts.secret } };
     }
     var calls = [];
     var warnings = [];
@@ -25,9 +28,23 @@ function world(options) {
         'dw/system/Site': {
             getCurrent: function () {
                 return {
-                    getCustomPreferenceValue: function (key) { return prefs[key] || null; },
-                    setCustomPreferenceValue: function (key, value) { prefs[key] = value; }
+                    setCustomPreferenceValue: function () {
+                        throw new Error("Quota 'object.SitePreferencesPO.readonly' does not permit write access");
+                    }
                 };
+            }
+        },
+        'dw/object/CustomObjectMgr': {
+            getCustomObject: function (type, id) { return objects[type + '/' + id] || null; },
+            createCustomObject: function (type, id) {
+                if (opts.racedBy) {
+                    // Another request created it between the read and the write
+                    objects[type + '/' + id] = { custom: { value: opts.racedBy } };
+                    throw new Error('duplicate key');
+                }
+                var object = { custom: {} };
+                objects[type + '/' + id] = object;
+                return object;
             }
         },
         'dw/system/Transaction': { wrap: function (fn) { return fn(); } },
@@ -65,7 +82,10 @@ function world(options) {
         }
     };
     return {
-        prefs: prefs,
+        secret: function () {
+            var object = objects['IriosSyncSecret/stock-notices'];
+            return object ? object.custom.value : null;
+        },
         calls: calls,
         warnings: warnings,
         notice: helpers.load('scripts/irios/stockNotice', stubs)
@@ -97,7 +117,7 @@ describe('stock notices to the sync service', function () {
         expect(call.url).to.equal('https://shop.iriosmedia.online/v1/webhooks/salesforce/42');
         expect(JSON.parse(call.body)).to.deep.equal({ product_ids: ['M1-XS', 'P3'] });
         expect(call.timeout).to.equal(2000);
-        var secret = w.prefs.iriosSyncSecret;
+        var secret = w.secret();
         expect(secret).to.match(/^[0-9a-f]{48}$/);
         // The same signature the sync service checks: HMAC-SHA256 of the body in base64
         expect(call.headers['X-Irios-Signature'])
@@ -107,7 +127,22 @@ describe('stock notices to the sync service', function () {
     it('keep the secret once generated', function () {
         var w = world({ secret: 'a'.repeat(48) });
         w.notice.send(CONFIG, order(['P3']));
-        expect(w.prefs.iriosSyncSecret).to.equal('a'.repeat(48));
+        expect(w.secret()).to.equal('a'.repeat(48));
+    });
+
+    it('keep the secret another request generated at the same moment', function () {
+        var w = world({ racedBy: 'c'.repeat(48) });
+        expect(w.notice.send(CONFIG, order(['P3']))).to.equal(true);
+        expect(w.secret()).to.equal('c'.repeat(48));
+        expect(w.calls[0].headers['X-Irios-Signature'])
+            .to.equal(crypto.createHmac('sha256', 'c'.repeat(48)).update(w.calls[0].body, 'utf8').digest('base64'));
+    });
+
+    it('generate the secret from the feed too, before any order', function () {
+        var w = world();
+        var sync = w.notice.sync(CONFIG);
+        expect(sync.webhookSecret).to.match(/^[0-9a-f]{48}$/);
+        expect(w.secret()).to.equal(sync.webhookSecret);
     });
 
     it('never break the checkout: a failure is only logged', function () {
