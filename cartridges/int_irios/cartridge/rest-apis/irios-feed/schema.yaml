@@ -234,6 +234,18 @@ components:
           description: >-
             All the taxes of the order: products and shipping. subtotalNet - discountNet + shippingNet
             + taxTotal = total.
+        paymentMethod:
+          type: string
+          nullable: true
+          description: >-
+            The payment methods of the order by their names (their IDs when a method no longer exists),
+            once each and joined with ", "; null when the order has none.
+        shippingMethod:
+          type: string
+          nullable: true
+          description: >-
+            The shipping methods of the order's shipments by their display names (their IDs when they
+            have none), once each and joined with ", "; null when the order has none.
         items:
           type: array
           items:

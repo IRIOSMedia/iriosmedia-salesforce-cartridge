@@ -91,9 +91,10 @@ function noUids() {
  * @param {dw.order.Order} order - the order
  * @param {boolean} gross - the site's taxation policy is gross (prices include taxes)
  * @param {Function} hash - sha256 hex
+ * @param {Function} [paymentName] - the name of a payment method from its ID (dw.order.PaymentMgr), or null
  * @returns {Object} the order with its identifiers hashed
  */
-function order(o, gross, hash) {
+function order(o, gross, hash, paymentName) {
     var consented = !!(o.custom && o.custom.iriosConsent === true);
     var billing = o.billingAddress;
     var uids = noUids();
@@ -134,10 +135,54 @@ function order(o, gross, hash) {
         discountNet: difference(o.merchandizeTotalNetPrice, o.adjustedMerchandizeTotalNetPrice),
         shippingNet: money(o.adjustedShippingTotalNetPrice),
         taxTotal: money(o.totalTax),
+        // By the names the shopper saw at the checkout
+        paymentMethod: paymentMethods(o, paymentName),
+        shippingMethod: shippingMethods(o),
         items: list(o.productLineItems).map(function (item) {
             return line(item, gross);
         })
     };
+}
+
+/** The distinct names that are not empty, in their order and joined with ", "; null when there is none. */
+function names(values) {
+    var out = [];
+    values.forEach(function (value) {
+        var text = value === null || value === undefined ? '' : String(value).trim();
+        if (text && out.indexOf(text) === -1) {
+            out.push(text);
+        }
+    });
+    return out.length ? out.join(', ') : null;
+}
+
+/**
+ * The payment methods of the order (more than one when, for example, a gift certificate paid part of it): each by its
+ * name, or by its ID when the method no longer exists.
+ *
+ * @param {dw.order.Order} o - the order
+ * @param {Function} [paymentName] - the name of a payment method from its ID, or null
+ * @returns {string|null} the names, joined with ", "
+ */
+function paymentMethods(o, paymentName) {
+    return names(list(o.paymentInstruments).map(function (instrument) {
+        var id = instrument.paymentMethod;
+        var name = id && typeof paymentName === 'function' ? paymentName(String(id)) : null;
+        return name || id;
+    }));
+}
+
+/**
+ * The shipping methods of the order's shipments, each by its display name (or its ID when it has none).
+ *
+ * @param {dw.order.Order} o - the order
+ * @returns {string|null} the names, joined with ", "
+ */
+function shippingMethods(o) {
+    return names(list(o.shipments).map(function (shipment) {
+        var method = shipment.shippingMethod;
+        return (method && method.displayName) || shipment.shippingMethodID;
+    }));
 }
 
 /**

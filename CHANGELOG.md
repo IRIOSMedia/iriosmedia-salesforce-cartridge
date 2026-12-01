@@ -76,6 +76,8 @@ SFRA 8.
   every line (`taxRate`, line amounts with and without taxes, before and after product discounts, and the same per
   unit), taken from B2C Commerce's own line-by-line tax calculation, so they are exact on sites with tax-included
   prices and orders that mix tax rates.
+- The payment and shipping methods of every order (`paymentMethod`, `shippingMethod`), by the names the shopper saw
+  at the checkout.
 - `revocations`: the consent withdrawals, with the same `uids` as an order and the same paging as the customers, so
   IRIOS Media erases those shoppers.
 

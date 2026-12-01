@@ -110,6 +110,11 @@ exports.getIriosOrders = function () {
         var identity = require('*/cartridge/scripts/irios/identity');
         var sensitive = require('*/cartridge/scripts/irios/sensitive');
         var gross = TaxMgr.getTaxationPolicy() === TaxMgr.TAX_POLICY_GROSS;
+        var PaymentMgr = require('dw/order/PaymentMgr');
+        var paymentName = function (id) {
+            var method = PaymentMgr.getPaymentMethod(id);
+            return method ? method.name : null;
+        };
         var orderNo = param('c_orderNo');
         var iterator = orderNo
             ? OrderMgr.searchOrders('orderNo = {0} AND confirmationStatus = {1} AND paymentStatus = {2}', null,
@@ -119,7 +124,7 @@ exports.getIriosOrders = function () {
                 'lastModified asc', since(), Order.CONFIRMATION_STATUS_CONFIRMED, Order.PAYMENT_STATUS_PAID,
                 Order.ORDER_STATUS_FAILED);
         RESTResponseMgr.createSuccess(read(iterator, page(), function (order) {
-            return sensitive.order(order) ? null : feed.order(order, gross, identity.sha256Hex);
+            return sensitive.order(order) ? null : feed.order(order, gross, identity.sha256Hex, paymentName);
         })).render();
     } catch (e) {
         failed('orders', e);

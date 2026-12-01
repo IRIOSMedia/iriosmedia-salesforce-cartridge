@@ -250,6 +250,42 @@ describe('the feed the sync service reads', function () {
         expect(feed.order(order({}, [item]), true, sha256Hex).items[0].quantity).to.equal(2);
     });
 
+    it('its payment and shipping methods, by the names the shopper saw at the checkout', function () {
+        var o = order({ iriosConsent: true }, [line()]);
+        o.paymentInstruments = { toArray: function () { return [{ paymentMethod: 'CREDIT_CARD' }]; } };
+        o.shipments = [{ shippingMethodID: '001', shippingMethod: { displayName: 'Ground' } }];
+        var names = { CREDIT_CARD: 'Credit Card' };
+
+        var result = feed.order(o, true, sha256Hex, function (id) { return names[id] || null; });
+
+        expect(result.paymentMethod).to.equal('Credit Card');
+        expect(result.shippingMethod).to.equal('Ground');
+    });
+
+    it('several methods go together once each, and a method without a name goes by its ID', function () {
+        var o = order({ iriosConsent: true }, [line()]);
+        o.paymentInstruments = [{ paymentMethod: 'GIFT_CERTIFICATE' }, { paymentMethod: 'CREDIT_CARD' }];
+        o.shipments = [
+            { shippingMethodID: '001', shippingMethod: { displayName: 'Ground' } },
+            { shippingMethodID: '001', shippingMethod: { displayName: 'Ground' } },
+            { shippingMethodID: '005', shippingMethod: null }
+        ];
+
+        var result = feed.order(o, true, sha256Hex, function (id) {
+            return id === 'CREDIT_CARD' ? 'Credit Card' : null;
+        });
+
+        expect(result.paymentMethod).to.equal('GIFT_CERTIFICATE, Credit Card');
+        expect(result.shippingMethod).to.equal('Ground, 005');
+    });
+
+    it('an order without payments or shipments sends both methods as null', function () {
+        var result = feed.order(order({ iriosConsent: true }, [line()]), true, sha256Hex);
+
+        expect(result.paymentMethod).to.equal(null);
+        expect(result.shippingMethod).to.equal(null);
+    });
+
     it('a customer leaves with their identifiers hashed and their address as traits', function () {
         var profile = {
             customerNo: '00001',

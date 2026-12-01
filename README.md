@@ -521,6 +521,12 @@ the whole order and 4.84 of shipping:
 }
 ```
 
+Each order also says how it was paid and shipped, by the names the shopper saw at the checkout: `paymentMethod` is
+the name of each payment method (Business Manager → Merchant Tools → Ordering → Payment Methods; its ID when the
+method no longer exists) and `shippingMethod` the display name of each shipment's shipping method. When there is more
+than one, for example a gift certificate and a credit card, they go together once each, as in
+`"Gift Certificate, Credit Card"`. Each is null when the order has none.
+
 **Customers** are the registered shoppers whose latest answer to IRIOS Media is yes
 (`Profile.custom.iriosConsent`; see [When the shopper withdraws consent](#when-the-shopper-withdraws-consent)).
 
