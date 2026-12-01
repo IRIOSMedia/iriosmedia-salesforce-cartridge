@@ -27,7 +27,8 @@ SFRA 8.
   `Irios-Display` and in Page Designer with the **IRIOS Display** component. The home page is always placed by hand
   (every home page is different), usually `home-main` and `home-secondary` with one placement per device; a
   placement saved with a home position of an earlier build is read as *Manual only*. A single auction for the whole
-  page.
+  page. A creative wider than the room the page leaves (a 728×90 banner in a narrow column) is scaled down to fit,
+  never up.
 - Every ad request (banners, videos and Sponsored Products) carries the storefront language, as IRIOS Media
   requires: the request locale as language and region (`es-ES`), the site's default locale when the request is in
   `default`, the language alone (`es`) if the region is not usable, and no ads (instead of an error) if there is no

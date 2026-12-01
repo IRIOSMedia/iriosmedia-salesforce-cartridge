@@ -318,3 +318,54 @@ describe("Display placements", () => {
     expect(labels[0].querySelector(".irios-ad-info")).not.toBeNull();
   });
 });
+
+describe("Display: creative wider than the room the theme leaves", () => {
+  // jsdom has no layout: the creative is 728×90 and the slot as wide as the test says
+  function sizes(room) {
+    const proto = window.HTMLElement.prototype;
+    const saved = ["offsetWidth", "offsetHeight", "scrollWidth", "clientWidth"].map((k) => [k, Object.getOwnPropertyDescriptor(proto, k)]);
+    const creative = (el) => el.classList.contains("creative");
+    Object.defineProperty(proto, "offsetWidth", { configurable: true, get() { return creative(this) ? 728 : 0; } });
+    Object.defineProperty(proto, "scrollWidth", { configurable: true, get() { return creative(this) ? 728 : 0; } });
+    Object.defineProperty(proto, "offsetHeight", { configurable: true, get() { return creative(this) ? 90 : 0; } });
+    Object.defineProperty(proto, "clientWidth", { configurable: true, get() { return this.classList.contains("irios-banner") ? room : 0; } });
+    return () => saved.forEach(([k, d]) => (d ? Object.defineProperty(proto, k, d) : delete proto[k]));
+  }
+
+  async function bannerIn(room) {
+    const restore = sizes(room);
+    storefront({
+      config: { page: CATEGORY, display: [placement("bottom", "category_after_products")], adInfo: AD_INFO },
+      context: { consent: true, uids: [] },
+      scripts: ["ad-info", "display"],
+      body: listing(),
+      ads: () => [{ ...bannerAd(31), banner: { width: 728, height: 90 } }],
+    });
+    await settle(50);
+    // What the loader renders: the creative at its own size, after the label
+    const slot = document.querySelector(".irios-banner");
+    const creative = document.createElement("div");
+    creative.className = "creative";
+    slot.appendChild(creative);
+    await settle(10);
+    return { slot, creative, restore };
+  }
+
+  it("is scaled down to the room, from the slot's left edge, and gives back the height it no longer takes", async () => {
+    const { slot, creative, restore } = await bannerIn(674);
+    expect(creative.style.transform).toBe(`scale(${674 / 728})`);
+    expect(creative.style.transformOrigin).toBe("top left");
+    expect(creative.style.alignSelf).toBe("flex-start");
+    expect(creative.style.marginBottom).toBe("-7px");
+    expect(slot.querySelector(".irios-sponsored-label").style.width).toBe("674px");
+    restore();
+  });
+
+  it("is never scaled up: with room to spare it stays at its own size", async () => {
+    const { slot, creative, restore } = await bannerIn(1000);
+    expect(creative.style.transform).toBe("");
+    expect(creative.style.marginBottom).toBe("");
+    expect(slot.querySelector(".irios-sponsored-label").style.width).toBe("728px");
+    restore();
+  });
+});
