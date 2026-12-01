@@ -258,7 +258,7 @@ see [Stores with their own theme](#stores-with-their-own-theme).
 | Ad unit ID, Ad unit auth | The ones of the push ad unit. IRIOS Media gives them to you. They are required to enable push |
 | When to ask for permission | After a purchase (the default), or After a number of pages |
 | Number of pages | 2 by default |
-| Ask again after (days) | 30 by default. With 0, the shopper is asked on every visit |
+| Ask again after (days) | When to ask again if the shopper said no ("NO" in the invitation, or the browser's prompt closed without allowing). 30 by default. With 0, the shopper is asked on every visit. A shopper who leaves without answering is asked again on the next visit |
 
 Push also needs the service worker alias; see [Push notifications](#7-push-notifications).
 
@@ -863,7 +863,7 @@ Check the storefront in a browser. A private window is best, because it starts w
   - Check the alias and the path you sent to IRIOS Media (see [Push notifications](#7-push-notifications)).
   - Check consent.
   - Check that the browser has not blocked notifications for the site.
-  - The prompt is shown once per visit and, if it is not answered, not again until *Ask again after (days)*. To test
+  - The prompt is shown once per visit and, if the shopper said no, not again until *Ask again after (days)*. To test
     again, clear `irios_push_asked` from localStorage and from the session storage of the site, or use a new private
     window.
 - **Orders or customers do not reach IRIOS Media.**

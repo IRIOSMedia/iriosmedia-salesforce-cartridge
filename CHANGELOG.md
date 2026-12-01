@@ -33,7 +33,9 @@ SFRA 8.
   requires: the request locale as language and region (`es-ES`), the site's default locale when the request is in
   `default`, the language alone (`es`) if the region is not usable, and no ads (instead of an error) if there is no
   usable language at all.
-- Push notifications: the invitation at the configured moment, the service worker served by the cartridge
+- Push notifications: the invitation at the configured moment, not again for the configured days if the shopper said
+  no ("NO" in the invitation, or the browser's prompt closed without allowing) and again on the next visit if they left
+  without answering, the service worker served by the cartridge
   (`Irios-ServiceWorker`) at the storefront URL of its pipeline alias `irios-sw` and registered with the IRIOS loader's
   default scope, and the subscription cancelled when consent is withdrawn.
 - «About this ad» (DSA, art. 26.1) on every ad, in the storefront's language (resource bundle `irios`, English by

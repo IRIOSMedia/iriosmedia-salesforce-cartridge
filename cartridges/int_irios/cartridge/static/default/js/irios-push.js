@@ -23,7 +23,7 @@
 
 	var PAGES_KEY = 'irios_push_pages'; // pages seen in this visit (sessionStorage)
 	var VISIT_KEY = 'irios_push_visit'; // already tried in this visit (sessionStorage)
-	var ASKED_KEY = 'irios_push_asked'; // when the browser prompt was last shown (localStorage)
+	var ASKED_KEY = 'irios_push_asked'; // when the shopper last said no (localStorage)
 	var DAY_MS = 24 * 3600 * 1000;
 
 	function stored( storage, key ) {
@@ -44,6 +44,41 @@
 
 	function supported() {
 		return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+	}
+
+	/**
+	 * Remembers that the shopper said no, so that they are not invited again until repeatDays have passed: "NO" in the
+	 * IRIOS invitation, or the browser's own prompt, which the IRIOS loader opens with Notification.requestPermission()
+	 * (after "YES", or straight away in Chrome when the ad unit asks for the native prompt only). A shopper who leaves
+	 * without answering is invited again on the next visit. Once the permission is granted or blocked, the date no
+	 * longer matters.
+	 */
+	function rememberAnswer() {
+		var answered = function () {
+			store( 'localStorage', ASKED_KEY, String( Date.now() ) );
+		};
+		var request = window.Notification.requestPermission;
+		if ( typeof request === 'function' && ! request.__iriosAnswer ) {
+			var asking = function () {
+				answered();
+				return request.apply( window.Notification, arguments );
+			};
+			asking.__iriosAnswer = true;
+			try {
+				window.Notification.requestPermission = asking;
+			} catch ( e ) {
+				// read-only: the "NO" of the invitation is still remembered
+			}
+		}
+		if ( ! document.__iriosPushNo ) {
+			document.__iriosPushNo = true;
+			document.addEventListener( 'click', function ( event ) {
+				var target = event.target;
+				if ( target && target.closest && target.closest( '.push-notification-popup__button_no' ) ) {
+					answered();
+				}
+			}, true );
+		}
 	}
 
 	/** Counts this page and, if it is the moment, invites the shopper to subscribe. */
@@ -69,9 +104,7 @@
 				return;
 			}
 			store( 'sessionStorage', VISIT_KEY, '1' );
-			if ( window.Notification.permission === 'default' ) {
-				store( 'localStorage', ASKED_KEY, String( Date.now() ) );
-			}
+			rememberAnswer();
 			// Exactly as the IRIOS loader registers it (no scope: the directory of the path), so both are the same
 			// registration and navigator.serviceWorker.ready resolves on this page
 			navigator.serviceWorker.register( push.serviceWorker )

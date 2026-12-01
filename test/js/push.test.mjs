@@ -78,19 +78,42 @@ describe("push notifications", () => {
     expect(registered).toHaveLength(0);
   });
 
-  it("if the shopper did not answer, not again until the configured days have passed", async () => {
+  it("an invitation left unanswered is repeated on the next visit", async () => {
     page({});
     page({});
     await settle(30);
     expect(registered).toHaveLength(1);
-    const asked = Number(window.localStorage.getItem("irios_push_asked"));
-    expect(asked).toBeGreaterThan(0);
+    expect(window.localStorage.getItem("irios_push_asked")).toBeNull();
+
+    window.sessionStorage.clear(); // another visit
+    page({});
+    page({});
+    await settle(30);
+    expect(registered).toHaveLength(2);
+  });
+
+  it("if the shopper said no, not again until the configured days have passed", async () => {
+    window.Notification = { permission: "default", requestPermission: () => Promise.resolve("default") };
+    page({});
+    page({});
+    await settle(30);
+    // «NO» in the IRIOS invitation
+    const popup = document.createElement("div");
+    popup.innerHTML = '<div class="push-notification-popup__button push-notification-popup__button_no">NO</div>';
+    document.body.appendChild(popup);
+    popup.firstChild.click();
+    expect(Number(window.localStorage.getItem("irios_push_asked"))).toBeGreaterThan(0);
 
     window.sessionStorage.clear(); // another visit
     page({});
     page({});
     await settle(30);
     expect(registered).toHaveLength(1);
+
+    // The browser's prompt, opened by the IRIOS loader after «YES», counts as an answer too
+    window.localStorage.clear();
+    await window.Notification.requestPermission();
+    expect(Number(window.localStorage.getItem("irios_push_asked"))).toBeGreaterThan(0);
 
     window.sessionStorage.clear();
     window.localStorage.setItem("irios_push_asked", String(Date.now() - 31 * 24 * 3600 * 1000));

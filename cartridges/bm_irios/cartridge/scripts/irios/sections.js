@@ -136,7 +136,7 @@ var SECTIONS = {
                 ]
             },
             { key: 'iriosPushAfterPages', kind: 'int', store: 'number', min: 1, max: 100, label: 'Number of pages', placeholder: '2', help: 'For "After a number of pages".' },
-            { key: 'iriosPushRepeatDays', kind: 'int', store: 'number', min: 0, max: 9999, label: 'Ask again after (days)', placeholder: '30', help: 'If the shopper did not answer the browser prompt, it is not shown again until these days have passed (0: on every visit).' }
+            { key: 'iriosPushRepeatDays', kind: 'int', store: 'number', min: 0, max: 9999, label: 'Ask again after (days)', placeholder: '30', help: 'If the shopper says no (NO in the invitation, or the browser prompt closed without allowing), they are not invited again until these days have passed (0: on every visit). A shopper who leaves without answering is invited again on the next visit.' }
         ],
         required: function (values, errors) {
             if (values.iriosPushEnabled === true && (!values.iriosPushAdUnit || !values.iriosPushAuth)) {

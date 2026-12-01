@@ -181,7 +181,7 @@
             </attribute-definition>
             <attribute-definition attribute-id="iriosPushRepeatDays">
                 <display-name xml:lang="x-default">Ask again after (days)</display-name>
-                <description xml:lang="x-default">If the shopper did not answer the browser prompt, it is not shown again until these days have passed (0: on every visit).</description>
+                <description xml:lang="x-default">If the shopper says no (NO in the invitation, or the browser prompt closed without allowing), they are not invited again until these days have passed (0: on every visit). A shopper who leaves without answering is invited again on the next visit.</description>
                 <type>int</type>
                 <mandatory-flag>false</mandatory-flag>
                 <externally-managed-flag>false</externally-managed-flag>
