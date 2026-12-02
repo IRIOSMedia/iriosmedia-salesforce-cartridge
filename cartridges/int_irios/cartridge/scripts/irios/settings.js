@@ -11,7 +11,7 @@ var core = require('*/cartridge/scripts/irios/settingsCore');
 
 var KEYS = [
     'iriosEnabled', 'iriosJsDomain', 'iriosStoreId', 'iriosConsentMode',
-    'iriosSponsoredEnabled', 'iriosSponsoredSlots', 'iriosSponsoredLabel', 'iriosKeepSingleResult',
+    'iriosSponsoredEnabled', 'iriosSponsoredSlots', 'iriosSponsoredLabel',
     'iriosDisplayEnabled', 'iriosDisplay', 'iriosDisplayInGridAfter', 'iriosSelectors',
     'iriosPushEnabled', 'iriosPushAdUnit', 'iriosPushAuth', 'iriosPushTrigger', 'iriosPushAfterPages', 'iriosPushRepeatDays',
     'iriosSensitiveCategories', 'iriosSensitiveSearch'

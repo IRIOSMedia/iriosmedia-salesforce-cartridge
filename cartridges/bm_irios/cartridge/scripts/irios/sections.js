@@ -93,7 +93,6 @@ var SECTIONS = {
         fields: [
             { key: 'iriosSponsoredEnabled', kind: 'boolean', label: 'Enable Sponsored Products' },
             { key: 'iriosSponsoredLabel', kind: 'text', max: 40, label: 'Sponsored label', placeholder: 'Sponsored', help: 'Text that tells an ad apart from organic results. Empty: "Sponsored" in the storefront language.' },
-            { key: 'iriosKeepSingleResult', kind: 'boolean', label: 'Single-result search', help: 'SFRA already shows the results page, with its ads, when a search has one result. This setting matches the other IRIOS Media integrations, whose platforms open the product instead; in SFRA it has no effect.' }
         ],
         required: function (values, errors, rows) {
             if (values.iriosSponsoredEnabled === true && rows === 0) {
@@ -131,8 +130,8 @@ var SECTIONS = {
                 label: 'When to ask for permission',
                 help: 'The browser permission prompt is shown only with consent.',
                 options: [
-                    { value: 'after_purchase', label: 'After a purchase (order confirmation page)' },
-                    { value: 'after_pages', label: 'After a number of pages of the visit' }
+                    { value: 'after_purchase', label: 'After a purchase' },
+                    { value: 'after_pages', label: 'After a number of pages' }
                 ]
             },
             { key: 'iriosPushAfterPages', kind: 'int', store: 'number', min: 1, max: 100, label: 'Number of pages', placeholder: '2', help: 'For "After a number of pages".' },
@@ -451,11 +450,10 @@ function check(field, value, errors, catalog) {
         return field.store === 'number' ? Number(value) : value;
     }
     if (field.kind === 'categories') {
-        var list = categories(value, catalog);
-        list.forEach(function (c) {
-            if (!c.path) {
-                errors.push(field.label + ': there is no category "' + c.id + '" in the site catalog');
-            }
+        // A marked category that is no longer in the site catalog covers no product: it is dropped. Without the
+        // catalog nothing can be checked, so everything is kept (in doubt, sensitive)
+        var list = categories(value, catalog).filter(function (c) {
+            return !catalog || !!c.path;
         });
         var stored = list.map(function (c) { return c.id; }).join('\n');
         if (stored.length > MAX_TEXT) {

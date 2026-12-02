@@ -63,6 +63,13 @@ describe("push notifications", () => {
     expect(registered).toHaveLength(1); // already tried in this visit
   });
 
+  it("never on a sensitive page: the subscription carries the shopper's identifiers", async () => {
+    window.sessionStorage.setItem("irios_push_pages", "5");
+    page({ page: { pageType: "PRODUCT_DETAIL", category: ["Health"], sensitive: true } });
+    await settle(30);
+    expect(registered).toHaveLength(0);
+  });
+
   it("without consent the shopper is not invited", async () => {
     page({}, { consent: false, uids: [] });
     page({}, { consent: false, uids: [] });

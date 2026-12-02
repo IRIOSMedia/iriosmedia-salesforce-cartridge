@@ -16,7 +16,6 @@ var SETTINGS = {
     sponsoredEnabled: true,
     sponsoredUnits: [{ adUnit: 7, auth: 'a', positions: [1] }],
     sponsoredLabel: 'Advertisement',
-    keepSingleResult: true,
     displayEnabled: false,
     display: [],
     displayInGridAfter: 6,

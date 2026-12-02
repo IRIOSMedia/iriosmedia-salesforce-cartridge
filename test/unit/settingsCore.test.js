@@ -44,7 +44,6 @@ describe('settingsCore', function () {
             iriosSponsoredEnabled: true, iriosSponsoredSlots: '[{"position":1,"id":7,"auth":"a"}]'
         }));
         expect(on.sponsoredEnabled).to.equal(true);
-        expect(on.keepSingleResult).to.equal(true);
         var noSlots = core.build(Object.assign({}, BASE, { iriosSponsoredEnabled: true, iriosSponsoredSlots: 'not json' }));
         expect(noSlots.sponsoredEnabled).to.equal(false);
         expect(noSlots.errors[0]).to.match(/not a JSON list/);

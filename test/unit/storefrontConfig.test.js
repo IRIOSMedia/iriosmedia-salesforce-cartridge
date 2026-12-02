@@ -60,7 +60,7 @@ describe('storefrontConfig', function () {
         var settings = {
             jsDomain: 'shop.irios.test', storeId: 42, consentMode: 'sfra',
             sponsoredEnabled: true, sponsoredUnits: [{ adUnit: 7, auth: 'a', positions: [1] }], sponsoredLabel: 'Advertisement',
-            keepSingleResult: true, displayEnabled: false, display: [], displayInGridAfter: 6,
+            displayEnabled: false, display: [], displayInGridAfter: 6,
             push: { id: 9, auth: 'p', trigger: 'after_pages', afterPages: 2, repeatDays: 30 }
         };
         var extras = {

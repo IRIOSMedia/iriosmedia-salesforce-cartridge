@@ -32,11 +32,10 @@
                     <isif condition="${field.tree.missing.length > 0}">
                         <div class="irios-notice irios-warning">
                             <strong>Marked, but no longer in the site catalog.</strong>
-                            Uncheck them to remove them: the page cannot be saved while they are marked.
+                            They cover no product any more, so they are removed the next time you save this page.
                             <ul class="irios-tree-plain">
                                 <isloop items="${field.tree.missing}" var="category">
-                                    <li><label><input type="checkbox" name="${field.key}" value="${category.id}" data-path="${category.id}" checked/>
-                                        <code>${category.id}</code></label></li>
+                                    <li><code>${category.id}</code></li>
                                 </isloop>
                             </ul>
                         </div>

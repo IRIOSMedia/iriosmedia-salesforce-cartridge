@@ -228,7 +228,6 @@ Each page validates your values with the storefront's rules. While a value is in
 |---|---|
 | Enable Sponsored Products | Turns Sponsored Products on. You need at least one position to enable it |
 | Sponsored label | The label shown on each ad. If it is empty, the storefront shows "Sponsored" in the storefront language |
-| Single-result search | SFRA already shows the results page, with its ads, when a search has one result, so the shopper always sees the Sponsored Products of that search. The setting is here so that every IRIOS Media integration has the same settings: on platforms that open the product page for a single result, it keeps the results page instead. In SFRA you can leave it as it is |
 | Search results positions | A table with one row per Sponsored Products ad unit that IRIOS Media gives you. Each row has the position in the results grid (1–50), the ad unit ID and the auth |
 
 ### Display (Image and Video)
@@ -361,9 +360,11 @@ component the cartridge has.
 This section is for stores that use push notifications. If you don't, you can skip it.
 
 With consent, the shopper is invited to subscribe at the moment the settings say: after a purchase (on the order
-confirmation page) or after a number of pages of the visit. The invitation appears at most once per visit. If the
-shopper does not answer, it does not appear again until the configured number of days has passed. The IRIOS Media
-loader takes care of the subscription itself, and withdrawing consent cancels it.
+confirmation page) or after a number of pages of the visit. The invitation appears at most once per visit, and never
+on the page of a sensitive category or product, because the subscription carries the shopper's identifiers. If the
+shopper says no, it does not appear again until the configured number of days has passed; if they leave without
+answering, it appears again on the next visit. The IRIOS Media loader takes care of the subscription itself, and
+withdrawing consent cancels it.
 
 ### The service worker
 
@@ -595,8 +596,8 @@ check those one by one: the marked category covers them all, also the ones you c
 back to how they were. Only the categories you check yourself are saved. To unmark everything, uncheck them all and
 save.
 
-If a marked category was deleted from the catalog, the page shows it in a yellow box. Uncheck it to remove it: the
-page cannot be saved while it is marked, because IRIOS Media only accepts categories that exist.
+If a marked category was deleted from the catalog, the page shows it in a yellow box. It covers no product any more,
+so it is removed the next time you save the page. If the site catalog cannot be read, nothing is removed.
 
 With very large catalogs (more than 5,000 categories, or more than 12 levels deep) the list stops there and says so.
 Mark a category higher up to cover the ones below it. Categories marked outside the list are still shown, below it,
@@ -688,7 +689,8 @@ shows the results, with or without ads, and at the latest after 1.5 s.
 
 The suggestions panel of the search box gets **one** ad at the top (IRIOS page type `SEARCH_BAR`). The sponsored row
 is a copy of a product suggestion, with the advertised product's link, image and name. The auction runs 250 ms after
-the shopper stops typing, before they press the magnifier.
+the shopper stops typing, before they press the magnifier. Meanwhile the panel stays hidden, so it does not jump when
+the ad arrives: for 600 ms at most, after which it shows with or without the ad.
 
 ### Labels, reporting and consent
 

@@ -232,7 +232,6 @@ function build(raw) {
         sponsoredEnabled: sponsoredEnabled,
         sponsoredUnits: sponsoredEnabled ? sponsoredUnits(slots) : [],
         sponsoredLabel: trim(raw.iriosSponsoredLabel),
-        keepSingleResult: raw.iriosKeepSingleResult !== false && sponsoredEnabled,
         displayEnabled: raw.iriosDisplayEnabled === true && displayList.length > 0,
         display: raw.iriosDisplayEnabled === true ? displayList : [],
         displayInGridAfter: isPositiveInt(raw.iriosDisplayInGridAfter) ? Number(trim(raw.iriosDisplayInGridAfter)) : 6,

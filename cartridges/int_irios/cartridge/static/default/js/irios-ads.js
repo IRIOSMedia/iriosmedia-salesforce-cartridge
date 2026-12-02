@@ -28,6 +28,8 @@
 	var REVEAL_MS = 1500;
 	/** Live search: the auction goes after the shopper stops typing, and before the magnifier. */
 	var SEARCH_BAR_MS = 250;
+	// Max time the suggestions panel stays hidden waiting for its ad: then it shows, with or without it
+	var LIVE_HOLD_MS = 600;
 	var TITLE_SELECTOR = '.pdp-link, .product-tile .link, .link, .product-name, h2, h3';
 	/** Links that add to the cart: they do not go to the product page, so they are not ad clicks. */
 	var CART_LINK_SELECTOR = '[data-pid].add-to-cart, .add-to-cart, .quickview';
@@ -296,9 +298,32 @@
 		return input ? String( input.value || '' ).trim() : '';
 	}
 
+	/** Hides the suggestions panel while its ad is on the way, for at most LIVE_HOLD_MS, so it does not jump. */
+	function holdPanel( panel ) {
+		if ( panel.__iriosHold ) {
+			return;
+		}
+		panel.style.transition = 'none';
+		panel.style.opacity = '0';
+		panel.__iriosHold = window.setTimeout( function () {
+			releasePanel( panel );
+		}, LIVE_HOLD_MS );
+	}
+
+	function releasePanel( panel ) {
+		if ( ! panel.__iriosHold ) {
+			return;
+		}
+		window.clearTimeout( panel.__iriosHold );
+		panel.__iriosHold = null;
+		panel.style.transition = 'opacity .15s ease-in';
+		panel.style.opacity = '';
+	}
+
 	function renderLiveSearch( panel, query ) {
 		var units = liveSearchUnits();
 		if ( ! units || ! query || panel.getAttribute( 'data-irios-query' ) === query ) {
+			releasePanel( panel );
 			return;
 		}
 		panel.setAttribute( 'data-irios-query', query );
@@ -332,7 +357,9 @@
 			template.parentNode.insertBefore( item, template );
 			adInfo.addLabel( item, placements[ 0 ].response, TITLE_SELECTOR );
 			adInfo.trackAd( item, placements[ 0 ].response, CART_LINK_SELECTOR, 'SEARCH_BAR' );
-		} ).catch( function () {} );
+		} ).catch( function () {} ).then( function () {
+			releasePanel( panel );
+		} );
 	}
 
 	function watchLiveSearch() {
@@ -344,6 +371,11 @@
 			var panel = document.querySelector( SUGGESTIONS_SELECTOR );
 			if ( ! panel ) {
 				return;
+			}
+			// New suggestions for a new text: hidden until its ad arrives (or LIVE_HOLD_MS)
+			var typed = suggestionQuery();
+			if ( typed && liveSearchUnits() && panel.getAttribute( 'data-irios-query' ) !== typed ) {
+				holdPanel( panel );
 			}
 			window.clearTimeout( timer );
 			timer = window.setTimeout( function () {

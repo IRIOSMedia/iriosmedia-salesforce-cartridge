@@ -20,7 +20,8 @@ SFRA 8.
 - Sponsored Products: auction in the browser on the search page, the winners inserted at their positions with the
   storefront's own product tile (`Irios-Cards`), the repeated organic result hidden, and the results waiting for the
   ads (anti-flicker, 1.5 s at most, also when the storefront JS does not load). One ad at the top of the search box
-  suggestions (`SEARCH_BAR`). A search with a single result shows its results page with its ads, as SFRA does.
+  suggestions (`SEARCH_BAR`), with the suggestions panel hidden while it arrives (600 ms at most). A search with a
+  single result shows its results page with its ads, as SFRA does.
 - Display placements (image and video): automatic positions from the catalog shared by every IRIOS Media integration
   (top of the listing, inside it, end of it and the sidebar, before the product description, before the related
   products), the "Category: …" ones on category pages and the "Product: …" ones on product pages; by hand with
@@ -37,7 +38,8 @@ SFRA 8.
   no ("NO" in the invitation, or the browser's prompt closed without allowing) and again on the next visit if they left
   without answering, the service worker served by the cartridge
   (`Irios-ServiceWorker`) at the storefront URL of its pipeline alias `irios-sw` and registered with the IRIOS loader's
-  default scope, and the subscription cancelled when consent is withdrawn.
+  default scope, and the subscription cancelled when consent is withdrawn. Never on a sensitive page, because the
+  subscription carries the shopper's identifiers.
 - «About this ad» (DSA, art. 26.1) on every ad, in the storefront's language (resource bundle `irios`, English by
   default).
 - Sensitive categories: the categories, with everything below them, whose products may reveal a shopper's health
@@ -94,7 +96,7 @@ SFRA 8.
   order), the same control as in the other IRIOS Media integrations. It stays folded to a one-line summary until you
   open it; each branch opens on its own, the branches with a marked category start open, and a filter finds a category
   by name or ID in large catalogs. Checking a category shows everything below it as included. Marked categories that
-  are no longer in the catalog are listed so you can remove them.
+  are no longer in the catalog are listed, and removed the next time the page is saved.
 - The installed version under every page title, and a notice when GitHub has a newer release, asked by the browser at
   most every 12 hours with nothing about the store (*General → Updates*, on by default).
 

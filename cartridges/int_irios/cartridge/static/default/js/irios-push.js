@@ -97,6 +97,10 @@
 			if ( window.Notification.permission === 'default' && Date.now() - asked < Number( push.repeatDays ) * DAY_MS ) {
 				return;
 			}
+			// Not on a sensitive page (sensitive categories): the subscription carries the shopper's identifiers
+			if ( cfg.page && cfg.page.sensitive ) {
+				return;
+			}
 			var moment = push.trigger === 'after_pages'
 				? pages >= Number( push.afterPages )
 				: ( cfg.page && cfg.page.pageType ) === 'CONFIRMATION';

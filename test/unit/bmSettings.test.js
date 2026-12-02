@@ -143,7 +143,7 @@ describe('bm_irios sections', function () {
             .reduce(function (all, id) { return all.concat(sections.keys(id)); }, ['iriosSponsoredSlots', 'iriosDisplay']);
         var read = [
             'iriosEnabled', 'iriosJsDomain', 'iriosStoreId', 'iriosConsentMode',
-            'iriosSponsoredEnabled', 'iriosSponsoredSlots', 'iriosSponsoredLabel', 'iriosKeepSingleResult',
+            'iriosSponsoredEnabled', 'iriosSponsoredSlots', 'iriosSponsoredLabel',
             'iriosDisplayEnabled', 'iriosDisplay', 'iriosDisplayInGridAfter', 'iriosSelectors',
             'iriosPushEnabled', 'iriosPushAdUnit', 'iriosPushAuth', 'iriosPushTrigger', 'iriosPushAfterPages', 'iriosPushRepeatDays',
             'iriosSensitiveCategories', 'iriosSensitiveSearch',
@@ -218,11 +218,16 @@ describe('bm_irios sections', function () {
             expect(settings.sensitiveSearch).to.equal(true);
         });
 
-        it('a category the site catalog does not have saves nothing', function () {
+        it('a category the site catalog no longer has is dropped; without the catalog everything is kept', function () {
             var result = sections.validate('general', form('general', {
                 iriosConsentMode: 'sfra', iriosSensitiveCategories: 'health\nnope'
             }), 0, catalog);
-            expect(result.errors).to.deep.equal(['Sensitive categories: there is no category "nope" in the site catalog']);
+            expect(result.errors).to.deep.equal([]);
+            expect(result.preferences.iriosSensitiveCategories).to.equal('health');
+            var unknown = sections.validate('general', form('general', {
+                iriosConsentMode: 'sfra', iriosSensitiveCategories: 'health\nnope'
+            }), 0, null);
+            expect(unknown.preferences.iriosSensitiveCategories).to.equal('health\nnope');
             var tooLong = sections.validate('general', form('general', {
                 iriosConsentMode: 'sfra', iriosSensitiveCategories: new Array(1001).join('health\n') + 'x'.repeat(4000)
             }), 0, { categoryPath: function () { return 'Any'; } });
@@ -373,17 +378,18 @@ describe('bm_irios sections', function () {
             expect(none.preferences.iriosSensitiveCategories).to.equal(null);
 
             var stale = sections.validate('general', request({ iriosConsentMode: 'sfra', iriosSensitiveCategories: ['health', 'old'] }), 0, catalog);
-            expect(stale.errors).to.deep.equal(['Sensitive categories: there is no category "old" in the site catalog']);
+            expect(stale.errors).to.deep.equal([]);
+            expect(stale.preferences.iriosSensitiveCategories).to.equal('health');
         });
     });
 
     it('Sponsored Products: enabling needs at least one valid position', function () {
-        var values = { iriosSponsoredEnabled: 'true', iriosSponsoredLabel: ' Ad ', iriosKeepSingleResult: 'true' };
+        var values = { iriosSponsoredEnabled: 'true', iriosSponsoredLabel: ' Ad ' };
         expect(sections.validate('sponsored', form('sponsored', values), 0).errors)
             .to.deep.equal(['To enable Sponsored Products, add at least one search results position']);
         var ok = sections.validate('sponsored', form('sponsored', values), 2);
         expect(ok.errors).to.deep.equal([]);
-        expect(ok.preferences).to.deep.equal({ iriosSponsoredEnabled: true, iriosSponsoredLabel: 'Ad', iriosKeepSingleResult: true });
+        expect(ok.preferences).to.deep.equal({ iriosSponsoredEnabled: true, iriosSponsoredLabel: 'Ad' });
         expect(sections.validate('sponsored', form('sponsored', { iriosSponsoredLabel: new Array(42).join('x') }), 0).errors)
             .to.deep.equal(['Sponsored label: at most 40 characters']);
     });
@@ -589,7 +595,7 @@ describe('bm_irios IriosMedia controller', function () {
         expect(prefs.iriosSponsoredSlots).to.equal('[{"position": 1, "id": 12, "auth": "a"}]');
     });
 
-    it('General shows the sensitive categories with their path in the site catalog, and saves only existing ones', function () {
+    it('General shows the sensitive categories with their path in the site catalog, and saves only existing ones (a missing one is dropped)', function () {
         prefs.iriosSensitiveCategories = 'allergy\nroot';
         var c = controller();
         c.General();
@@ -597,12 +603,6 @@ describe('bm_irios IriosMedia controller', function () {
         expect(field.categories).to.deep.equal([{ id: 'allergy', path: 'Health > Allergy' }, { id: 'root', path: 'root' }]);
 
         params = { iriosConsentMode: ['sfra'], iriosSensitiveCategories: ['health\nmissing'], iriosSensitiveSearch: ['true'] };
-        c.SaveGeneral();
-        expect(redirected).to.equal(null);
-        expect(rendered.model.errors).to.deep.equal(['Sensitive categories: there is no category "missing" in the site catalog']);
-        expect(prefs.iriosSensitiveCategories).to.equal('allergy\nroot');
-
-        params = { iriosConsentMode: ['sfra'], iriosSensitiveCategories: ['health'], iriosSensitiveSearch: ['true'] };
         c.SaveGeneral();
         expect(redirected).to.equal('/IriosMedia-General?saved=1');
         expect(prefs).to.include({ iriosSensitiveCategories: 'health', iriosSensitiveSearch: true });

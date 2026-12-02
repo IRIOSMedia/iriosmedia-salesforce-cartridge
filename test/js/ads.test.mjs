@@ -41,7 +41,7 @@ function tile(pid, name) {
 const grid = (pids) => `<div class="container"><div class="product-grid">${pids.map((p) => tile(p, "Bag " + p)).join("")}</div></div>`;
 
 /** What Irios-Cards answers: the storefront's own tile for each advertised product. */
-const cards = (ids) => ids.map((id) => `<div data-irios-card="${id}">${tile(id, "Anuncio " + id)}</div>`).join("");
+const cards = (ids) => ids.map((id) => `<div data-irios-card="${id}">${tile(id, "Ad " + id)}</div>`).join("");
 
 function productAd(adUnitId, productId, position) {
   return {
@@ -51,7 +51,7 @@ function productAd(adUnitId, productId, position) {
     brandName: "Aboca",
     targetingTypes: ["SEARCH"],
     native: {
-      product: { id: String(productId), name: "Anuncio " + productId, clickUrl: "/p/" + productId + ".html", imageUrl: "/i/" + productId + ".jpg" },
+      product: { id: String(productId), name: "Ad " + productId, clickUrl: "/p/" + productId + ".html", imageUrl: "/i/" + productId + ".jpg" },
       trackingUrls: { loadTrackingUrl: "https://t/load", viewTrackingUrl: "https://t/view", clickTrackingUrl: "https://t/click" },
     },
   };
@@ -209,7 +209,7 @@ describe("Sponsored Products in the search results", () => {
       scripts: ["ad-info", "ads"],
       body,
       ads: () => [productAd(7, "47", 0)],
-      cards: (ids) => ids.map((id) => `<div data-irios-card="${id}"><div class="my-tile"><div class="product" data-pid="${id}"><a href="/p/${id}.html">Anuncio</a></div></div></div>`).join(""),
+      cards: (ids) => ids.map((id) => `<div data-irios-card="${id}"><div class="my-tile"><div class="product" data-pid="${id}"><a href="/p/${id}.html">Ad</a></div></div></div>`).join(""),
     });
     await settle(50);
 
@@ -243,7 +243,53 @@ describe("Sponsored Products in the search box", () => {
     expect(ad).not.toBeNull();
     expect(ad.previousElementSibling).toBeNull(); // at the top
     expect(ad.querySelector("a").getAttribute("href")).toBe("/p/47.html");
-    expect(ad.querySelector(".name").textContent).toBe("Anuncio 47");
+    expect(ad.querySelector(".name").textContent).toBe("Ad 47");
     expect(ad.querySelector(".irios-sponsored-label")).not.toBeNull();
+  });
+
+  it("the suggestions stay hidden while their ad is on the way, and show with it", async () => {
+    storefront({
+      config: { page: { pageType: "" }, sponsored: UNITS, adInfo: AD_INFO },
+      context: { consent: true, uids: [] },
+      scripts: ["ad-info", "ads"],
+      body: `<input class="search-field" name="q" value="bag"><div class="suggestions-wrapper"></div>`,
+      ads: () => [productAd(7, "47", 0)],
+      cards,
+    });
+    await settle(20);
+
+    document.querySelector(".suggestions-wrapper").innerHTML = `<div class="suggestions"><div class="product-suggestions">
+      <div class="item"><a href="/p/1.html"><img src="/i/1.jpg" alt="One"><span class="name">One</span></a></div>
+    </div></div>`;
+    await settle(5);
+    const panel = document.querySelector(".suggestions");
+    expect(panel.style.opacity).toBe("0");
+
+    await settle(400);
+    expect(document.querySelector(".suggestions .irios-sponsored")).not.toBeNull();
+    expect(panel.style.opacity).toBe("");
+  });
+
+  it("without an ad the suggestions show anyway, after at most 600 ms", async () => {
+    storefront({
+      config: { page: { pageType: "" }, sponsored: UNITS, adInfo: AD_INFO },
+      context: { consent: true, uids: [] },
+      scripts: ["ad-info", "ads"],
+      body: `<input class="search-field" name="q" value="bag"><div class="suggestions-wrapper"></div>`,
+      ads: () => new Promise(() => {}),
+      cards,
+    });
+    await settle(20);
+
+    document.querySelector(".suggestions-wrapper").innerHTML = `<div class="suggestions"><div class="product-suggestions">
+      <div class="item"><a href="/p/1.html"><span class="name">One</span></a></div>
+    </div></div>`;
+    await settle(5);
+    const panel = document.querySelector(".suggestions");
+    expect(panel.style.opacity).toBe("0");
+
+    await settle(700);
+    expect(panel.style.opacity).toBe("");
+    expect(document.querySelector(".suggestions .irios-sponsored")).toBeNull();
   });
 });

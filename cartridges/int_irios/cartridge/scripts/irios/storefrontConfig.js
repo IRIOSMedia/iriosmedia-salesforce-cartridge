@@ -90,8 +90,7 @@ function build(settings, page, events, urls, locale, extras) {
         events: plainEvents(events),
         sponsored: settings.sponsoredEnabled ? {
             units: settings.sponsoredUnits,
-            label: settings.sponsoredLabel,
-            keepSingleResult: settings.keepSingleResult
+            label: settings.sponsoredLabel
         } : null,
         display: settings.displayEnabled ? settings.display : [],
         displayInGridAfter: settings.displayInGridAfter,
