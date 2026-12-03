@@ -10,6 +10,8 @@
  *   privacy cache;
  * - external: a consent platform (OneTrust, Cookiebot…) tells it in the browser with window.IriosSfcc.setConsent(),
  *   which stores the `irios_consent` cookie ("1" yes, "0" no) that is read here;
+ * - google_consent_mode: the store's cookie banner sets Google Consent Mode v2; the storefront JS reads it and stores
+ *   the answer in the same `irios_consent` cookie;
  * - always: the merchant handles consent elsewhere and every visitor counts as consenting.
  */
 
@@ -27,6 +29,7 @@ function granted(req, settings) {
         case 'always':
             return true;
         case 'external':
+        case 'google_consent_mode':
             return cookies.value(COOKIE) === '1';
         default: // sfra
             return !!(req && req.session && req.session.privacyCache && req.session.privacyCache.get('consent') === true);

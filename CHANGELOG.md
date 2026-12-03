@@ -10,7 +10,8 @@ SFRA 8.
 - Page type (`pageType`) of home, search, category, product, cart, checkout and order confirmation pages, and
   `MERCHANDISING` for the listings set up by a promotion (`pmid`), a price range or refinements such as a brand.
 - Consent: SFRA tracking consent (`ConsentTracking-SetConsent` in SFRA 7+, `SetSession` before), an external consent
-  platform (`window.IriosSfcc.setConsent()`) or always. The IRIOS Media tracker loads only with consent, and the
+  platform (`window.IriosSfcc.setConsent()`), Google Consent Mode v2 set by the store's cookie banner (read from
+  `dataLayer`: `ad_storage` granted, and neither `ad_user_data` nor `ad_personalization` denied) or always. The IRIOS Media tracker loads only with consent, and the
   `Irios-Context` endpoint (never cached) gives the consent and the uids of the logged-in shopper (customer number,
   email and phone hashes). Ads wait until the shopper's consent is known, so they are requested with identifiers
   whenever there is consent.

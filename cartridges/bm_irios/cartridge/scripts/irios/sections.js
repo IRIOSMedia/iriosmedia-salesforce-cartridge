@@ -53,6 +53,7 @@ var SECTIONS = {
                 options: [
                     { value: 'sfra', label: 'SFRA tracking consent' },
                     { value: 'external', label: 'External consent platform (it calls window.IriosSfcc.setConsent(true | false))' },
+                    { value: 'google_consent_mode', label: 'Google Consent Mode v2 (any cookie banner that sets it)' },
                     { value: 'always', label: 'Always (consent handled elsewhere)' }
                 ]
             },

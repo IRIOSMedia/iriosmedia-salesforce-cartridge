@@ -382,6 +382,107 @@
 		} );
 	}
 
+	// Google Consent Mode v2 (iriosConsentMode "google_consent_mode"): the store's cookie banner sets it (gtag('consent',
+	// 'default' | 'update', {...}), kept in window.dataLayer) and this script reads it. Yes = ad_storage granted and
+	// neither ad_user_data nor ad_personalization denied (when the banner does not set those two, ad_storage decides).
+	// Only an "update" (the shopper's answer) changes a stored answer: many banners set "denied" as the default on every
+	// page before they apply the answer they kept, and that is not the shopper saying no. The answer goes to the
+	// irios_consent cookie, as with an external consent platform, which the server reads too.
+	var gcm = { layer: null, read: 0, defaults: {}, updates: {}, updated: false };
+	var GCM_SIGNALS = [ 'ad_storage', 'ad_user_data', 'ad_personalization' ];
+
+	/** A consent command of dataLayer (gtag pushes its arguments object; some banners push an array): [type, params]. */
+	function consentCommand( entry ) {
+		if ( ! entry || typeof entry !== 'object' || entry[ 0 ] !== 'consent' ) {
+			return null;
+		}
+		var type = entry[ 1 ];
+		var params = entry[ 2 ];
+		return ( type === 'default' || type === 'update' ) && params && typeof params === 'object' ? [ type, params ] : null;
+	}
+
+	/** Reads the commands added since the last time; a default for some regions counts for everyone when it denies. */
+	function readConsentMode() {
+		var layer = window.dataLayer;
+		if ( ! Array.isArray( layer ) ) {
+			return;
+		}
+		if ( layer !== gcm.layer ) {
+			gcm.layer = layer; // a new dataLayer (a script replaced it): read from its start
+			gcm.read = 0;
+		}
+		for ( ; gcm.read < layer.length; gcm.read++ ) {
+			var command = consentCommand( layer[ gcm.read ] );
+			if ( ! command ) {
+				continue;
+			}
+			GCM_SIGNALS.forEach( function ( signal ) {
+				var value = command[ 1 ][ signal ];
+				if ( value !== 'granted' && value !== 'denied' ) {
+					return;
+				}
+				if ( command[ 0 ] === 'update' ) {
+					gcm.updates[ signal ] = value;
+					gcm.updated = true;
+				} else if ( gcm.defaults[ signal ] !== 'denied' ) {
+					gcm.defaults[ signal ] = value;
+				}
+			} );
+		}
+	}
+
+	/** The answer of Google Consent Mode: true, false, or null while there is none. */
+	function consentModeAnswer() {
+		var merged = {};
+		GCM_SIGNALS.forEach( function ( signal ) {
+			merged[ signal ] = gcm.updates[ signal ] || gcm.defaults[ signal ];
+		} );
+		if ( ! merged.ad_storage ) {
+			return null;
+		}
+		return merged.ad_storage === 'granted' && merged.ad_user_data !== 'denied' && merged.ad_personalization !== 'denied';
+	}
+
+	/**
+	 * Applies what Google Consent Mode says: the shopper's answer (an update) always; a default only when it grants and
+	 * there is no stored answer yet (a store whose default grants, outside the EU). Returns whether the answer changed.
+	 */
+	function applyConsentMode() {
+		if ( cfg.consentMode !== 'google_consent_mode' ) {
+			return false;
+		}
+		readConsentMode();
+		var answer = consentModeAnswer();
+		var match = new RegExp( '(?:^|;\\s*)' + cfg.consentCookie + '=([^;]*)' ).exec( document.cookie );
+		var stored = match ? match[ 1 ] : null;
+		if ( answer === null || ( ! gcm.updated && ( answer === false || stored === '1' || stored === '0' ) ) ) {
+			return false;
+		}
+		var value = answer ? '1' : '0';
+		if ( stored === value ) {
+			return false;
+		}
+		var secure = window.location.protocol === 'https:' ? '; Secure' : '';
+		document.cookie = cfg.consentCookie + '=' + value + '; Max-Age=31536000; path=/; SameSite=Lax' + secure;
+		return true;
+	}
+
+	if ( cfg.consentMode === 'google_consent_mode' ) {
+		try {
+			if ( applyConsentMode() ) {
+				earlyContext = null; // the <head> asked with the answer from before: asked again
+			}
+		} catch ( e ) {
+			// never break the store
+		}
+		// dataLayer.push is wrapped by Google's own scripts too: new commands are read every second
+		window.setInterval( function () {
+			if ( applyConsentMode() ) {
+				refresh();
+			}
+		}, 1000 );
+	}
+
 	window.IriosSfcc = {
 		setConsent: setConsent,
 		/** Sends a custom event ({id, value} or {id, products}); only with consent, and not on a sensitive page */

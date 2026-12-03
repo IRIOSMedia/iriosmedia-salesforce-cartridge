@@ -26,6 +26,12 @@ describe('consent', function () {
         expect(consent.granted(req({ sfra: true }), { consentMode: 'external' })).to.equal(false);
     });
 
+    it('google_consent_mode: the irios_consent cookie the storefront JS stores from Google Consent Mode', function () {
+        expect(consent.granted(req({ cookie: '1' }), { consentMode: 'google_consent_mode' })).to.equal(true);
+        expect(consent.granted(req({ cookie: '0' }), { consentMode: 'google_consent_mode' })).to.equal(false);
+        expect(consent.granted(req({ sfra: true }), { consentMode: 'google_consent_mode' })).to.equal(false);
+    });
+
     it('always: everybody', function () {
         expect(consent.granted(req({}), { consentMode: 'always' })).to.equal(true);
     });

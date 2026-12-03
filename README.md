@@ -217,7 +217,7 @@ Each page validates your values with the storefront's rules. While a value is in
 | Enable IRIOS Media | The main switch. You cannot save it on without the domain and the Store ID |
 | IRIOS Media domain | The domain of the IRIOS Media scripts, without `https://` and without a path. IRIOS Media gives it to you |
 | Store ID | The numeric ID of your store in IRIOS Media. IRIOS Media gives it to you |
-| Consent | How the cartridge learns the shopper's consent. `sfra` (default): SFRA tracking consent. `external`: a consent platform (OneTrust, Cookiebot…) calls `window.IriosSfcc.setConsent(true \| false)` when the shopper decides. `always`: consent is handled elsewhere. See [Consent](#5-consent) |
+| Consent | How the cartridge learns the shopper's consent. `sfra` (default): SFRA tracking consent. `external`: a consent platform (OneTrust, Cookiebot…) calls `window.IriosSfcc.setConsent(true \| false)` when the shopper decides. `google_consent_mode`: the store's cookie banner sets Google Consent Mode v2. `always`: consent is handled elsewhere. See [Consent](#5-consent) |
 | *Privacy:* Sensitive categories | The site catalog categories whose products may reveal a shopper's health. You check them in a list of the catalog that stays folded until you open it, with a filter for large catalogs. See [Sensitive categories](#sensitive-categories) |
 | *Privacy:* Treat all searches as sensitive | Off by default. Search terms are free text, so you can turn this on to make searches sensitive too |
 | *Updates:* Tell me about new versions | On by default. These pages show a notice when GitHub has a newer release. See [Version and updates](#version-and-updates) |
@@ -307,6 +307,17 @@ The platform must call `window.IriosSfcc.setConsent(true)` or `window.IriosSfcc.
 decides, and again whenever they change their mind. The call stores the `irios_consent` cookie (`1` yes, `0` no,
 kept for a year), and the server reads that cookie. Withdrawing consent also cancels the push subscription.
 
+### `google_consent_mode`: Google Consent Mode v2
+
+Use this mode if your cookie banner sets Google Consent Mode v2, as most banners do (Google requires it for its own
+ads). There is nothing else to do: the cartridge reads the consent commands your banner adds to `dataLayer`.
+
+The shopper consents when `ad_storage` is `granted` and neither `ad_user_data` nor `ad_personalization` is `denied` (a
+banner that does not set these two is judged by `ad_storage` alone). Until the shopper answers there is no consent.
+Only the shopper's answer (a consent `update`) can withdraw consent: a default of `denied`, which many banners set
+again on every page before they apply the answer they kept, is not a withdrawal. The answer is kept in the
+`irios_consent` cookie, as in the `external` mode, and the server reads it.
+
 ### `always`: consent handled elsewhere
 
 In this mode every visitor counts as consenting. Use it only when consent is collected and enforced elsewhere, for
@@ -316,7 +327,7 @@ example when the page is not served without it.
 
 A shopper who says no after having said yes has the right to have their data erased. IRIOS Media erases it as soon
 as it learns about the withdrawal, so the cartridge records every withdrawal where the sync service reads it. This
-works the same in the `sfra` and `external` modes, with nothing to set up besides the [metadata](#2-metadata).
+works the same in the `sfra`, `external` and `google_consent_mode` modes, with nothing to set up besides the [metadata](#2-metadata).
 
 What happens:
 

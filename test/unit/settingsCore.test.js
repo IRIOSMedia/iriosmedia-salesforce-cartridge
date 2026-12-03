@@ -17,6 +17,7 @@ describe('settingsCore', function () {
     it('defaults the consent mode to sfra', function () {
         expect(core.build(BASE).consentMode).to.equal('sfra');
         expect(core.build(Object.assign({}, BASE, { iriosConsentMode: 'external' })).consentMode).to.equal('external');
+        expect(core.build(Object.assign({}, BASE, { iriosConsentMode: 'google_consent_mode' })).consentMode).to.equal('google_consent_mode');
         expect(core.build(Object.assign({}, BASE, { iriosConsentMode: 'whatever' })).consentMode).to.equal('sfra');
     });
 

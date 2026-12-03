@@ -6,7 +6,7 @@
  * invalid row is dropped (and reported in `errors`, which settings.js logs) instead of breaking the storefront.
  */
 
-var CONSENT_MODES = ['sfra', 'external', 'always'];
+var CONSENT_MODES = ['sfra', 'external', 'google_consent_mode', 'always'];
 /** Common catalog of automatic positions of every IRIOS Media integration ('': placed by hand only) */
 var DISPLAY_POSITIONS = ['', 'category_before_products', 'category_in_grid', 'category_after_products',
     'category_sidebar', 'product_before_description', 'product_before_related'];

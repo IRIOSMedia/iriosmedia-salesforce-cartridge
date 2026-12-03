@@ -26,7 +26,7 @@
             </attribute-definition>
             <attribute-definition attribute-id="iriosConsentMode">
                 <display-name xml:lang="x-default">Consent</display-name>
-                <description xml:lang="x-default">How shopper consent is known: SFRA tracking consent, an external consent platform calling window.IriosSfcc.setConsent(true | false), or always (handled elsewhere). Without consent there is no tracker and nothing identifies the shopper; ads, if any, are contextual.</description>
+                <description xml:lang="x-default">How shopper consent is known: SFRA tracking consent, an external consent platform calling window.IriosSfcc.setConsent(true | false), Google Consent Mode v2 set by the store's cookie banner, or always (handled elsewhere). Without consent there is no tracker and nothing identifies the shopper; ads, if any, are contextual.</description>
                 <type>enum-of-string</type>
                 <localizable-flag>false</localizable-flag>
                 <mandatory-flag>false</mandatory-flag>
@@ -40,6 +40,10 @@
                     <value-definition>
                         <display xml:lang="x-default">External consent platform</display>
                         <value>external</value>
+                    </value-definition>
+                    <value-definition>
+                        <display xml:lang="x-default">Google Consent Mode v2</display>
+                        <value>google_consent_mode</value>
                     </value-definition>
                     <value-definition>
                         <display xml:lang="x-default">Always (consent handled elsewhere)</display>
