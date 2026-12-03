@@ -126,20 +126,34 @@ describe('controllers: events', function () {
         expect(runAll(routes.AddProduct, {}, { error: true }, { form: { pid: 'v1', quantity: '3' } }).iriosEvents).to.equal(undefined);
     });
 
+    // Like SFRA: req is not extensible, and the same res goes through the prepended step, the base route (which
+    // writes the cart into the JSON answer) and the appended step
+    function cartRoute(routes, name, querystring, baseViewData) {
+        var req = Object.preventExtensions({ querystring: querystring });
+        var res = helpers.fakeResponse();
+        routes['before:' + name](req, res, function () {});
+        res.setViewData(baseViewData || { items: [] });
+        routes[name](req, res, function () {});
+        return res.getViewData();
+    }
+
     it('quantity change and removal: the difference, read before the change', function () {
         var line = { UUID: 'u1', productID: 'v1', quantityValue: 3, basePrice: { value: 10 } };
         var routes = controller('Cart', true, cartWith([line]));
-        var req = { querystring: { uuid: 'u1', quantity: '1' } };
-        routes['before:UpdateQuantity'](req, helpers.fakeResponse(), function () {});
-        var res = helpers.fakeResponse();
-        routes.UpdateQuantity(req, res, function () {});
-        expect(res.getViewData().iriosEvents).to.deep.equal([{ id: 'remove-from-cart', products: [{ id: 'v1', quantity: 2, price: 10 }] }]);
+        var updated = cartRoute(routes, 'UpdateQuantity', { uuid: 'u1', quantity: '1' });
+        expect(updated.iriosEvents).to.deep.equal([{ id: 'remove-from-cart', products: [{ id: 'v1', quantity: 2, price: 10 }] }]);
+        expect(updated).to.not.have.property('iriosLineBefore');
 
-        var reqRemove = { querystring: { uuid: 'u1' } };
-        routes['before:RemoveProductLineItem'](reqRemove, helpers.fakeResponse(), function () {});
-        var resRemove = helpers.fakeResponse();
-        routes.RemoveProductLineItem(reqRemove, resRemove, function () {});
-        expect(resRemove.getViewData().iriosEvents).to.deep.equal([{ id: 'remove-from-cart', products: [{ id: 'v1', quantity: 3, price: 10 }] }]);
+        var removed = cartRoute(routes, 'RemoveProductLineItem', { uuid: 'u1' });
+        expect(removed.iriosEvents).to.deep.equal([{ id: 'remove-from-cart', products: [{ id: 'v1', quantity: 3, price: 10 }] }]);
+        expect(removed).to.not.have.property('iriosLineBefore');
+    });
+
+    it('a failed cart change: no event, and nothing of IRIOS Media left in the answer', function () {
+        var line = { UUID: 'u1', productID: 'v1', quantityValue: 3, basePrice: { value: 10 } };
+        var routes = controller('Cart', true, cartWith([line]));
+        var failed = cartRoute(routes, 'UpdateQuantity', { uuid: 'u1', quantity: '1' }, { error: true, errorMessage: 'x' });
+        expect(failed).to.deep.equal({ error: true, errorMessage: 'x' });
     });
 });
 

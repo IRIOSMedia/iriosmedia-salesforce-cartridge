@@ -31,25 +31,48 @@ server.append('AddProduct', function (req, res, next) {
 });
 
 // Removing a line or changing its quantity: the line before the change is read first (prepend), so that the event
-// carries the difference.
+// carries the difference. It waits in the view data, the only place a route may keep something for a later step (SFRA's
+// req is not extensible), and it is taken out again before the JSON answer is written. Nothing here may break the cart.
+var LINE_BEFORE = 'iriosLineBefore';
+
 function remember(req, res, next) {
-    req.iriosLineBefore = events.findLine(basket(), req.querystring.uuid);
+    try {
+        var kept = {};
+        kept[LINE_BEFORE] = events.findLine(basket(), req.querystring.uuid);
+        res.setViewData(kept);
+    } catch (e) {
+        log().error('IRIOS Media cart line not read: {0}', e.message);
+    }
     next();
+}
+
+/** Adds the cart change to the JSON answer, unless the change failed, and takes the remembered line out of it. */
+function addCartChange(res, quantityAfter) {
+    try {
+        var data = res.getViewData();
+        var before = data[LINE_BEFORE] || null;
+        delete data[LINE_BEFORE];
+        if (!data.error) {
+            viewData.addEvents(res, [events.cartChange(before, quantityAfter)]);
+        }
+    } catch (e) {
+        log().error('IRIOS Media cart event not added: {0}', e.message);
+    }
+}
+
+function log() {
+    return require('dw/system/Logger').getLogger('irios', 'irios');
 }
 
 server.prepend('RemoveProductLineItem', remember);
 server.append('RemoveProductLineItem', function (req, res, next) {
-    if (!res.getViewData().error) {
-        viewData.addEvents(res, [events.cartChange(req.iriosLineBefore, 0)]);
-    }
+    addCartChange(res, 0);
     next();
 });
 
 server.prepend('UpdateQuantity', remember);
 server.append('UpdateQuantity', function (req, res, next) {
-    if (!res.getViewData().error) {
-        viewData.addEvents(res, [events.cartChange(req.iriosLineBefore, req.querystring.quantity)]);
-    }
+    addCartChange(res, req.querystring.quantity);
     next();
 });
 
