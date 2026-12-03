@@ -342,8 +342,32 @@
 		track( { id: 'product-view', products: [ item ] } );
 	}
 
-	if ( window.jQuery ) {
-		var $ = window.jQuery;
+	/**
+	 * Runs fn(jQuery) once SFRA's jQuery is there. This file and SFRA's main.js (which defines window.jQuery) are both
+	 * deferred, and this one comes first in the page: when it runs, jQuery is not there yet. Deferred scripts all run
+	 * before DOMContentLoaded, so it is there by then (load is a fallback). Without jQuery, nothing happens.
+	 */
+	function withJQuery( fn ) {
+		var done = false;
+		function run() {
+			if ( done || ! window.jQuery ) {
+				return;
+			}
+			done = true;
+			try {
+				fn( window.jQuery );
+			} catch ( e ) {
+				// never break the storefront
+			}
+		}
+		run();
+		if ( ! done && document.readyState !== 'complete' ) {
+			document.addEventListener( 'DOMContentLoaded', run );
+			window.addEventListener( 'load', run );
+		}
+	}
+
+	withJQuery( function ( $ ) {
 		// Cart changes (Cart-AddProduct, Cart-RemoveProductLineItem, Cart-UpdateQuantity): their JSON carries iriosEvents
 		$( document ).ajaxSuccess( function ( event, xhr ) {
 			var json = xhr && xhr.responseJSON;
@@ -355,7 +379,7 @@
 		$( document.body ).on( 'product:afterAttributeSelect', function ( e, response ) {
 			onVariant( response && response.data && response.data.product );
 		} );
-	}
+	} );
 
 	// ---- Consent changes -----------------------------------------------------------------------------------------
 
@@ -374,11 +398,13 @@
 
 	// SFRA tracking consent: its dialog posts the answer to ConsentTracking-SetConsent (SFRA 7+; SetSession before);
 	// the answer is in the session, so it is read again from Irios-Context
-	if ( cfg.consentMode === 'sfra' && window.jQuery ) {
-		window.jQuery( document ).ajaxComplete( function ( event, xhr, options ) {
-			if ( options && /ConsentTracking-Set(Consent|Session)/.test( options.url || '' ) ) {
-				refresh();
-			}
+	if ( cfg.consentMode === 'sfra' ) {
+		withJQuery( function ( $ ) {
+			$( document ).ajaxComplete( function ( event, xhr, options ) {
+				if ( options && /ConsentTracking-Set(Consent|Session)/.test( options.url || '' ) ) {
+					refresh();
+				}
+			} );
 		} );
 	}
 

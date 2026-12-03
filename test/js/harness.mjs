@@ -48,7 +48,8 @@ function fakeScripts({ sent, auctions, ads, tracked, rendered }) {
  * @param {object|Function} options.context - the Irios-Context answer
  * @param {number} options.contextDelay - ms Irios-Context takes to answer (in a real store it can come after the
  *   IRIOS loader, which is cached)
- * @param {boolean} options.jquery - whether the storefront has jQuery (SFRA does)
+ * @param {boolean|string} options.jquery - whether the storefront has jQuery (SFRA does); "late" defines it after
+ *   irios.js ran and before DOMContentLoaded, as SFRA's deferred main.js does in a real store
  * @param {string} options.body - the HTML of the page
  * @param {string[]} options.scripts - the other storefront files to run, besides irios.js
  * @param {Function} options.ads - the ads IRIOS answers with, given the auction request
@@ -99,7 +100,11 @@ export function storefront({
   const $ = jQueryFactory.fn ? jQueryFactory : jQueryFactory(window);
   $(document).off(); // handlers of the previous test's page
   $(document.body).off();
-  window.jQuery = jquery ? $ : undefined;
+  window.jQuery = jquery === true ? $ : undefined;
+  delete document.readyState; // a previous "late" page
+  if (jquery === "late") {
+    Object.defineProperty(document, "readyState", { value: "interactive", configurable: true });
+  }
   const sent = [];
   const auctions = [];
   const tracked = [];
@@ -137,6 +142,11 @@ export function storefront({
   if (before) before(window);
   window.eval(source("irios.js"));
   scripts.forEach((name) => window.eval(source("irios-" + name + ".js")));
+  if (jquery === "late") {
+    window.jQuery = $;
+    document.dispatchEvent(new window.Event("DOMContentLoaded"));
+    delete document.readyState;
+  }
   return {
     requests,
     calls,

@@ -73,4 +73,29 @@ describe("storefront JS: events", () => {
     await settle();
     expect(page.sent.map((e) => e.id)).toEqual(["page-view", "product-view"]);
   });
+
+  // In a real store this file and SFRA's main.js are both deferred and this one runs first: jQuery comes later
+  it("with SFRA's jQuery defined after this file: cart and variant events still arrive", async () => {
+    const page = storefront({ config: { events: [productView] }, context: { consent: true, uids: [] }, jquery: "late" });
+    await settle();
+    const added = { id: "add-to-cart", products: [{ id: "v1", quantity: 2, price: 10 }] };
+    window.jQuery(document).trigger("ajaxSuccess", [{ responseJSON: { iriosEvents: [added] } }]);
+    window.jQuery(document.body).trigger("product:afterAttributeSelect", {
+      data: { product: { id: "v2", productType: "variant", price: { sales: { value: 85 } } } },
+    });
+    await settle();
+    expect(page.sent.map((e) => e.id)).toEqual(["page-view", "product-view", "add-to-cart", "product-view"]);
+    expect(page.sent[3].products[0].id).toBe("v2");
+  });
+
+  it("SFRA tracking consent given in its dialog, with jQuery defined after this file: the page's events are sent then", async () => {
+    let consent = false;
+    const page = storefront({ config: { events: [productView] }, context: () => ({ consent, uids: [] }), jquery: "late" });
+    await settle();
+    expect(page.sent).toEqual([]);
+    consent = true;
+    window.jQuery(document).trigger("ajaxComplete", [{}, { url: "/ConsentTracking-SetConsent?consent=true" }]);
+    await settle();
+    expect(page.sent.map((e) => e.id)).toEqual(["page-view", "product-view"]);
+  });
 });
