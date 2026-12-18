@@ -427,21 +427,26 @@
 		return ( type === 'default' || type === 'update' ) && params && typeof params === 'object' ? [ type, params ] : null;
 	}
 
-	/** Reads the commands added since the last time; a default for some regions counts for everyone when it denies. */
+	/**
+	 * Reads the commands added since the last time; true if there was any. A default for some regions counts for
+	 * everyone when it denies.
+	 */
 	function readConsentMode() {
 		var layer = window.dataLayer;
 		if ( ! Array.isArray( layer ) ) {
-			return;
+			return false;
 		}
 		if ( layer !== gcm.layer ) {
 			gcm.layer = layer; // a new dataLayer (a script replaced it): read from its start
 			gcm.read = 0;
 		}
+		var read = false;
 		for ( ; gcm.read < layer.length; gcm.read++ ) {
 			var command = consentCommand( layer[ gcm.read ] );
 			if ( ! command ) {
 				continue;
 			}
+			read = true;
 			GCM_SIGNALS.forEach( function ( signal ) {
 				var value = command[ 1 ][ signal ];
 				if ( value !== 'granted' && value !== 'denied' ) {
@@ -455,6 +460,7 @@
 				}
 			} );
 		}
+		return read;
 	}
 
 	/** The answer of Google Consent Mode: true, false, or null while there is none. */
@@ -469,18 +475,28 @@
 		return merged.ad_storage === 'granted' && merged.ad_user_data !== 'denied' && merged.ad_personalization !== 'denied';
 	}
 
+	/** The answer stored in the irios_consent cookie ('1', '0'), or null. */
+	function storedConsent() {
+		var match = new RegExp( '(?:^|;\\s*)' + cfg.consentCookie + '=([^;]*)' ).exec( document.cookie );
+		return match ? match[ 1 ] : null;
+	}
+
 	/**
-	 * Applies what Google Consent Mode says: the shopper's answer (an update) always; a default only when it grants and
-	 * there is no stored answer yet (a store whose default grants, outside the EU). Returns whether the answer changed.
+	 * Applies what Google Consent Mode says, only when there are new consent commands: the shopper's answer (an
+	 * update) always; a default only when it grants and there is no stored answer yet (a store whose default grants,
+	 * outside the EU). Returns whether the answer changed.
+	 *
+	 * Only new commands: an answer this page already applied is never stored again. Another tab of the same browser
+	 * may have stored a newer one since (the cookie is shared), and storing this page's old answer over it would make
+	 * the two tabs undo each other forever, each time giving and withdrawing consent (and asking IRIOS Media to erase
+	 * the shopper).
 	 */
 	function applyConsentMode() {
-		if ( cfg.consentMode !== 'google_consent_mode' ) {
+		if ( cfg.consentMode !== 'google_consent_mode' || ! readConsentMode() ) {
 			return false;
 		}
-		readConsentMode();
 		var answer = consentModeAnswer();
-		var match = new RegExp( '(?:^|;\\s*)' + cfg.consentCookie + '=([^;]*)' ).exec( document.cookie );
-		var stored = match ? match[ 1 ] : null;
+		var stored = storedConsent();
 		if ( answer === null || ( ! gcm.updated && ( answer === false || stored === '1' || stored === '0' ) ) ) {
 			return false;
 		}
@@ -501,9 +517,15 @@
 		} catch ( e ) {
 			// never break the store
 		}
-		// dataLayer.push is wrapped by Google's own scripts too: new commands are read every second
+		// dataLayer.push is wrapped by Google's own scripts too: new commands are read every second. An answer stored by
+		// another tab of the same browser is applied here too: the context is asked again
+		var seenConsent;
 		window.setInterval( function () {
-			if ( applyConsentMode() ) {
+			var changed = applyConsentMode();
+			var stored = storedConsent();
+			var elsewhere = seenConsent !== undefined && stored !== seenConsent;
+			seenConsent = stored;
+			if ( changed || elsewhere ) {
 				refresh();
 			}
 		}, 1000 );
