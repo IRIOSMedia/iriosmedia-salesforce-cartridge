@@ -152,8 +152,8 @@ site. It adds:
   - `Order.custom.iriosUid`: the IRIOS browser id when the order was placed. It is stored only with consent.
   - `Order.custom.iriosConsent`: whether the shopper had consented.
 - `Profile.custom.iriosConsent`: the customer's latest answer to IRIOS Media. It becomes yes when the logged-in
-  customer's consent is granted, no when they withdraw it, and it takes their answer at every order. The feed uses it
-  to give only the customers whose latest answer is yes.
+  customer's consent is granted, no when they withdraw it, and it takes their answer at every order (an order without
+  consent after a yes is a withdrawal). The feed uses it to give only the customers whose latest answer is yes.
 - The custom object type `IriosRevocation` (`custom-objecttype-definitions.xml`): one record per consent withdrawal,
   for the browser and for the logged-in customer, with only hashed identifiers (never an email or a phone in clear).
   The sync service reads them so that IRIOS Media erases those shoppers. You can see them in Merchant Tools → Custom
@@ -348,7 +348,15 @@ What happens:
    erases that browser and that customer.
 
 Each withdrawal is recorded once. A browser that consents again gets a new IRIOS id, and a customer who says yes
-again and later withdraws again is given to the sync service again.
+again and later withdraws again is given to the sync service again. Another tab of the store that was still open
+with the old consent sends the withdrawal again once it learns of it, but by then the first tab has removed the IRIOS
+cookie: without a browser id, a customer whose latest answer is already no is not recorded again.
+
+**Buying without consent after a "yes".** A customer whose latest answer is yes and who then places an order without
+consent withdraws it too. For example, they accepted the cookies on their laptop and later buy from their phone,
+where they never accepted them. Their order is sent without identifiers, and the cartridge records a withdrawal of
+that customer (their hashed identifiers, with no browser id), so IRIOS Media erases them. A customer whose latest
+answer was not yes is not withdrawn: the order without consent is only their new answer.
 
 The customer's latest answer counts: it is yes when their consent is granted while they are logged in, no when they
 withdraw it, and their answer at each order. The feed only gives the customers whose latest answer is yes.

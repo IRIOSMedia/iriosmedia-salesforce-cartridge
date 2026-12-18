@@ -5,14 +5,18 @@
  *
  * - A logged-in customer's latest answer is `Profile.custom.iriosConsent`: yes when their consent is known as granted,
  *   no when they withdraw it, and whatever they answered when they place an order. The customers feed only gives the
- *   customers whose latest answer is yes.
+ *   customers whose latest answer is yes. An order without consent after a yes is a withdrawal (CheckoutServices).
  * - A withdrawal is recorded as a custom object `IriosRevocation`, one for the browser (its IRIOS browser id) and one
  *   for the logged-in customer (customer number, email and phone already hashed), so the sync service can erase that
  *   shopper in IRIOS Media. Nothing in clear is stored: no email, no phone, no name.
  *
  * Recording is idempotent. The browser record is created once: a browser that consents again gets a new browser id
  * from IRIOS Media, so a second withdrawal from the same id changes nothing. The customer record is renewed (a new
- * `revokedAt`, so the feed gives it again) only when the customer said yes again since their last withdrawal.
+ * `revokedAt`, so the feed gives it again) only when the customer said yes again since their last withdrawal. A
+ * customer whose latest answer is already no, without a browser id, is not recorded at all: every yes that ends is
+ * recorded as a withdrawal (on the storefront or at checkout), and a customer who never said yes was never sent. It
+ * happens when another tab that still had the old consent learns of the no after the first one cleared the irs1P
+ * cookie, also once the customer's record is gone (90 days).
  */
 
 var TYPE = 'IriosRevocation';
@@ -68,8 +72,12 @@ function revoke(browserId, profile, hash) {
         if (profile && profile.customerNo) {
             // A yes since the last withdrawal means IRIOS Media may hold new data of them: the record is renewed
             var saidYesAgain = profile.custom.iriosConsent === true;
-            result.customer = upsert(CustomObjectMgr, key('customer', profile.customerNo),
-                feed.customerUids(profile, digest), saidYesAgain, now);
+            // Already no and no browser: nothing new to erase about them
+            var repeated = profile.custom.iriosConsent === false && !browserId;
+            if (!repeated) {
+                result.customer = upsert(CustomObjectMgr, key('customer', profile.customerNo),
+                    feed.customerUids(profile, digest), saidYesAgain, now);
+            }
             profile.custom.iriosConsent = false;
         }
     });

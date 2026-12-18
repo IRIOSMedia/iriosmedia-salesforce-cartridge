@@ -246,9 +246,12 @@ describe('controllers: sensitive categories', function () {
 describe('controllers: order', function () {
     var notices;
 
+    var revoked;
+
     function placeOrder(options) {
-        var order = { custom: {} };
+        var order = { custom: {}, customer: options.profile ? { profile: options.profile } : null };
         notices = [];
+        revoked = [];
         var server = helpers.fakeServer();
         helpers.load('controllers/CheckoutServices', {
             server: server,
@@ -259,6 +262,13 @@ describe('controllers: order', function () {
             '*/cartridge/scripts/irios/cookies': helpers.load('scripts/irios/cookies'),
             '*/cartridge/scripts/irios/identity': helpers.load('scripts/irios/identity'),
             '*/cartridge/scripts/irios/stockNotice': { send: function (config, o) { notices.push(o); return true; } },
+            '*/cartridge/scripts/irios/revocation': {
+                revoke: function (browserId, profile) {
+                    revoked.push({ browserId: browserId, customerNo: profile.customerNo, before: profile.custom.iriosConsent });
+                    profile.custom.iriosConsent = false;
+                    return { browser: false, customer: true };
+                }
+            },
             'dw/order/OrderMgr': { getOrder: function () { return order; } },
             'dw/system/Transaction': { wrap: function (fn) { fn(); } },
             'dw/system/Logger': { getLogger: function () { return { error: function () {} }; } }
@@ -282,6 +292,26 @@ describe('controllers: order', function () {
     it('without consent, or with a tampered cookie, no uid', function () {
         expect(placeOrder({ consent: false, cookie: 'fc:0f8fad5b-d9cb-469f-a165-70867728950e' })).to.deep.equal({ iriosConsent: false });
         expect(placeOrder({ consent: true, cookie: 'fc:<script>' })).to.deep.equal({ iriosConsent: true });
+    });
+
+    it('a registered customer who had said yes and buys without consent withdraws it, with no browser id', function () {
+        var customer = { customerNo: '00123', custom: { iriosConsent: true } };
+        expect(placeOrder({ consent: false, cookie: 'fc:0f8fad5b-d9cb-469f-a165-70867728950e', profile: customer }))
+            .to.deep.equal({ iriosConsent: false });
+        expect(revoked).to.deep.equal([{ browserId: null, customerNo: '00123', before: true }]);
+        expect(customer.custom.iriosConsent).to.equal(false);
+    });
+
+    it('otherwise the order is only the customer\'s latest answer', function () {
+        var customer = { customerNo: '00123', custom: { iriosConsent: false } };
+        placeOrder({ consent: false, cookie: null, profile: customer });
+        expect(customer.custom.iriosConsent).to.equal(false);
+        var newcomer = { customerNo: '00124', custom: {} };
+        placeOrder({ consent: false, cookie: null, profile: newcomer });
+        expect(newcomer.custom.iriosConsent).to.equal(false);
+        placeOrder({ consent: true, cookie: null, profile: customer });
+        expect(customer.custom.iriosConsent).to.equal(true);
+        expect(revoked).to.deep.equal([]);
     });
 
     it('a failed order is not touched', function () {

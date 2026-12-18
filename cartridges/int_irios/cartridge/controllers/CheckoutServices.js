@@ -4,6 +4,8 @@
  * The purchase is not sent by the cartridge: the IRIOS Media sync service reads the orders with the Salesforce API and
  * sends each one once. Here, when the order has been placed, the IRIOS browser id (irs1P cookie) is kept on it
  * (Order.custom.iriosUid), only with consent, so that the purchase can be attributed; iriosConsent records the answer.
+ * The answer also becomes the registered customer's latest one; a "no" after a "yes" is a withdrawal (revocation), so
+ * IRIOS Media erases the customer.
  * Then the sync service is told which products' stock the order took (stockNotice), with or without consent: it is
  * catalog data, not the shopper's.
  */
@@ -29,15 +31,23 @@ server.append('PlaceOrder', function (req, res, next) {
             var granted = consent.granted(req, config);
             var uid = granted ? identity.browserUid(cookies.value('irs1P')) : null;
             var profile = order.customer ? order.customer.profile : null;
+            // The customer was sent to IRIOS Media with their "yes" (the customers feed gives those whose latest
+            // answer is yes): a "no" now asks IRIOS Media to erase them, as withdrawing consent on the storefront
+            // does. Read before this order changes their answer
+            var withdraws = !granted && !!profile && !!profile.custom && profile.custom.iriosConsent === true;
             require('dw/system/Transaction').wrap(function () {
                 order.custom.iriosConsent = granted;
                 if (uid) {
                     order.custom.iriosUid = uid;
                 }
-                if (profile) {
+                if (profile && !withdraws) {
                     profile.custom.iriosConsent = granted;
                 }
             });
+            if (withdraws) {
+                // No browser id: without consent there is none. It also makes "no" their latest answer
+                require('*/cartridge/scripts/irios/revocation').revoke(null, profile);
+            }
             require('*/cartridge/scripts/irios/stockNotice').send(config, order);
         }
     } catch (e) {

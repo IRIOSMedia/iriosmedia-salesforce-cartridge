@@ -54,10 +54,13 @@ SFRA 8.
 - With consent, the IRIOS browser id is kept on each order (`Order.custom.iriosUid`), so purchases can be attributed.
 - The customer's latest answer on their profile (`Profile.custom.iriosConsent`): yes when their consent is granted
   while logged in, no when they withdraw it, and their answer at each order. Only the customers whose latest answer
-  is yes are shared.
+  is yes are shared. A customer whose latest answer is yes and who then buys without consent, for example from
+  another browser where they never accepted the cookies, withdraws it: the cartridge records a withdrawal of that
+  customer, so IRIOS Media erases them.
 - Consent withdrawal and erasure: when the shopper withdraws consent, the storefront JS posts to `Irios-Revoke` before
   it clears the IRIOS cookies, and the cartridge records the withdrawal of the browser (its IRIOS id, read from its own
-  cookie) and of the logged-in customer (hashed identifiers) as `IriosRevocation` custom objects, once per withdrawal.
+  cookie) and of the logged-in customer (hashed identifiers) as `IriosRevocation` custom objects, once per withdrawal,
+  also when another open tab sends it again after the first one removed the IRIOS cookie.
   The sync service reads them and IRIOS Media erases those shoppers.
 - The same email rule everywhere: an email is hashed only when it has an "@", in the browser uids as in the feed.
 - Ads show sooner: every page opens the connection to the IRIOS script domain in the `<head>` (preconnect) and asks

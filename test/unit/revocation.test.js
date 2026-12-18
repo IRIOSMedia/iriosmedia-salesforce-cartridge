@@ -102,6 +102,25 @@ describe('consent withdrawals', function () {
         expect(Object.keys(db.objects)).to.deep.equal(['IriosRevocation/customer-00123']);
     });
 
+    it('a withdrawal repeated from another tab without the browser id is not recorded again, even once the record is gone', function () {
+        var db = store();
+        var revocations = revocation(db);
+        var customer = profile(true);
+        revocations.revoke(BROWSER, customer, sha256Hex);
+        delete db.objects['IriosRevocation/customer-00123']; // 90 days later
+
+        // Another tab that still had the old consent learns of the no: the first one already cleared irs1P
+        expect(revocations.revoke(null, customer, sha256Hex)).to.deep.equal({ browser: false, customer: false });
+        expect(Object.keys(db.objects)).to.deep.equal(['IriosRevocation/browser-' + BROWSER]);
+        expect(customer.custom.iriosConsent).to.equal(false);
+    });
+
+    it('a customer with no answer yet who withdraws is still recorded', function () {
+        var db = store();
+
+        expect(revocation(db).revoke(null, profile(null), sha256Hex).customer).to.equal(true);
+    });
+
     it('a customer who said yes again and withdraws again is given to the sync service again', function () {
         var db = store();
         var revocations = revocation(db);
