@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.0.0 - 2026-12-18
 
 First release: IRIOS Media for Salesforce B2C Commerce storefronts built on SFRA, checked end to end on a sandbox with
 SFRA 8.
